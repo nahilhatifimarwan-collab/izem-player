@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_3d_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_3d_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/widget_bg_rounded"
+        android:contentDescription="Fondo cálido del widget"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- Cabecera Hi-Fi: Estado a la izquierda y Año · Formato a la derecha -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_3d_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="IZEM · Pausado"
+                android:textColor="#FFFFD599"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_3d_meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="FLAC"
+                android:textColor="#FFDAD3C8"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Escena analógica estática ligera: habitación cálida + carátula en caballete + tocadiscos -->
+        <ImageView
+            android:id="@+id/widget_3d_scene"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="6dp"
+            android:layout_weight="1"
+            android:contentDescription="Escena tocadiscos Izem"
+            android:scaleType="centerCrop" />
+
+        <!-- Metadatos de pista + Favorito, Anterior, Play/Pause, Siguiente -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_3d_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Sin reproducción"
+                    android:textColor="#FFF7F4EE"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/widget_3d_artist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Toca para abrir Izem"
+                    android:textColor="#FFD3C6B6"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/widget_3d_fav"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:contentDescription="Favorito"
+                android:padding="6dp"
+                android:src="@drawable/ic_widget_fav_border"
+                android:tint="#FFF7F4EE" />
+
+            <ImageView
+                android:id="@+id/widget_3d_prev"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Anterior"
+                android:padding="5dp"
+                android:src="@android:drawable/ic_media_previous"
+                android:tint="#FFF7F4EE" />
+
+            <ImageView
+                android:id="@+id/widget_3d_play"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Play o Pausa"
+                android:padding="3dp"
+                android:src="@android:drawable/ic_media_play"
+                android:tint="#FFF7F4EE" />
+
+            <ImageView
+                android:id="@+id/widget_3d_next"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Siguiente"
+                android:padding="5dp"
+                android:src="@android:drawable/ic_media_next"
+                android:tint="#FFF7F4EE" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

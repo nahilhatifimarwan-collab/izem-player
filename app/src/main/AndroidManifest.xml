@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Izem"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        tools:targetApi="31">
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="true"
+            android:label="Izem"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".service.MediaPlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
+        <!-- WIDGET COMPACTO -->
+        <receiver
+            android:name=".widgets.IzemCompactWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_compact_info" />
+        </receiver>
+
+        <!-- WIDGET MEDIANO -->
+        <receiver
+            android:name=".widgets.IzemMediumWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_medium_info" />
+        </receiver>
+
+        <!-- WIDGET GRANDE (TOCADISCOS ROBLE + RELOJ) -->
+        <receiver
+            android:name=".widgets.IzemTurntableClockWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_turntable_clock_info" />
+        </receiver>
+
+        <!-- WIDGET TOCADISCOS 3D NUVIO -->
+        <receiver
+            android:name=".widgets.IzemTurntable3dWidgetProvider"
+            android:exported="true"
+            android:label="Izem Tocadiscos 3D">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_turntable_3d_info" />
+        </receiver>
+
+        <!-- WIDGET APPLE MELT LIQUID GLASS (4x2) -->
+        <receiver
+            android:name=".widgets.IzemAppleGlassWidgetProvider"
+            android:exported="true"
+            android:label="Izem Apple Glass">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_apple_glass_info" />
+        </receiver>
+
+        <!-- RECEPTOR DE ACCIONES MULTIMEDIA PARA WIDGETS -->
+        <receiver
+            android:name=".widgets.IzemWidgetActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.example.miplayerv13.ACTION_PLAY_PAUSE" />
+                <action android:name="com.example.miplayerv13.ACTION_NEXT" />
+                <action android:name="com.example.miplayerv13.ACTION_PREV" />
+                <action android:name="com.example.miplayerv13.ACTION_TOGGLE_FAVORITE" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

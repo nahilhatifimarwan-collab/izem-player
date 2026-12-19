@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_medium_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_rounded"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="14dp">
+
+    <FrameLayout
+        android:layout_width="86dp"
+        android:layout_height="72dp">
+
+        <ImageView
+            android:id="@+id/widget_medium_vinyl"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="end|center_vertical"
+            android:contentDescription="Disco de vinilo"
+            android:scaleType="fitCenter" />
+
+        <ImageView
+            android:id="@+id/widget_medium_art"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_gravity="start|center_vertical"
+            android:contentDescription="Carátula"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_launcher_foreground" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_medium_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Izem Audio"
+            android:textColor="#FFF7F4EE"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_medium_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Tocadiscos listo"
+            android:textColor="#FFA8A298"
+            android:textSize="12.5sp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_medium_prev_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:contentDescription="Anterior"
+                android:padding="4dp"
+                android:src="@android:drawable/ic_media_previous"
+                android:tint="#FFF7F4EE" />
+
+            <ImageView
+                android:id="@+id/widget_medium_play_btn"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="14dp"
+                android:contentDescription="Play o Pausa"
+                android:padding="3dp"
+                android:src="@android:drawable/ic_media_play"
+                android:tint="#FFF7F4EE" />
+
+            <ImageView
+                android:id="@+id/widget_medium_next_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="14dp"
+                android:contentDescription="Siguiente"
+                android:padding="4dp"
+                android:src="@android:drawable/ic_media_next"
+                android:tint="#FFF7F4EE" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

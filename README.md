@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="app/src/main/ic_launcher-playstore.png" alt="IZEM Logo" width="136" />
+
 # IZEM
 
 ### Hi-Fi Analog Music Player for Android

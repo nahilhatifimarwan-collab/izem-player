@@ -458,29 +458,32 @@ fun EditorialSettingsScreen(
                     }
                 }
 
-                // 1. Apariencia + Idioma (simple y visual)
+                // 1. Apariencia + Idioma (15 idiomas en vivo + Sistema)
                 item(key = "simple_language") {
                     SettingsSectionTitle(izemStr(R.string.settings_section_language), sfProFont)
                     SettingsGroupBox {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp),
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            listOf(
-                                IzemLanguageMode.EN to izemStr(R.string.settings_language_en),
-                                IzemLanguageMode.ES to izemStr(R.string.settings_language_es),
-                                IzemLanguageMode.SYSTEM to izemStr(R.string.settings_language_system)
-                            ).forEach { (langMode, label) ->
+                            items(IzemLanguageMode.entries, key = { it.name }) { langMode ->
                                 val selected = settings.languageMode == langMode
+                                val label = if (langMode == IzemLanguageMode.SYSTEM) {
+                                    izemStr(R.string.settings_language_system)
+                                } else {
+                                    langMode.nativeLabel
+                                }
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .clip(ContinuousSquircle(12.dp))
+                                        .clip(CircleShape)
                                         .background(if (selected) colors.textPrimary else colors.surfaceElevated)
+                                        .border(
+                                            0.75.dp,
+                                            if (selected) colors.textPrimary else colors.divider,
+                                            CircleShape
+                                        )
                                         .clickable { settings.updateLanguageMode(langMode) }
-                                        .padding(vertical = 9.dp),
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -488,7 +491,8 @@ fun EditorialSettingsScreen(
                                         color = if (selected) colors.surface else colors.textPrimary,
                                         fontFamily = sfProFont,
                                         fontSize = 12.5.sp,
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1
                                     )
                                 }
                             }

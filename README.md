@@ -19,6 +19,7 @@ Warm, tactile, and offline-first — combining **lossless Media3 playback**, a *
     <img src="https://github.com/nahilhatifimarwan-collab/izem-player/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" />
   </a>
   <img src="https://img.shields.io/badge/Tests-75%2F75%20Passing-10B981?style=for-the-badge" alt="Tests" />
+  <img src="https://img.shields.io/badge/Languages-15%20Supported-F59E0B?style=for-the-badge" alt="15 Languages" />
   <img src="https://img.shields.io/badge/Android-API%2024%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="API 24+" />
 </p>
 
@@ -85,6 +86,7 @@ Warm, tactile, and offline-first — combining **lossless Media3 playback**, a *
 - **Analog Room Stage:** Spinning vinyl disc, album-art center label, articulated tonearm synced to playback progress, warm lamp glow, candle flicker, and optional rain / vinyl crackle ambience.
 - **High-Quality Anti-Aliasing:** Supersampled turntable layers, mipmapped cover art, and `FilterQuality.High` rendering.
 - **Dynamic Nuvio Palette + `#RRGGBB` / HSV Picker:** Tints the entire UI from the active cover or any custom hex color (including `#FFFFFF`).
+- **15 Languages (Live Switcher):** English (default), Español, Français, Deutsch, Português, Italiano, Nederlands, Polski, 日本語, 한국어, 简体中文, العربية (RTL), Русский, Türkçe & Bahasa Indonesia — switchable instantly from Settings without restarting.
 - **Essential | Advanced Mode:** Keep the app minimal or unlock full DSP, library diagnostics, JSON vault, and widget settings.
 - **Interactive 3D Sleeve Booklet:** Flip the album sleeve for Hi-Fi specs, Side A/B tracklist, and embedded-first liner notes.
 - **5 Home Screen Widgets:** Compact, medium, clock turntable, 3D turntable, and Apple-glass style widgets.

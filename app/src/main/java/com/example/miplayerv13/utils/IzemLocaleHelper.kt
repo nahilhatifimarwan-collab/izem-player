@@ -13,8 +13,41 @@ import java.util.Locale
 enum class IzemLanguageMode(val code: String, val nativeLabel: String) {
     SYSTEM("system", "System"),
     EN("en", "English"),
-    ES("es", "Español")
+    ES("es", "Español"),
+    FR("fr", "Français"),
+    DE("de", "Deutsch"),
+    PT("pt", "Português"),
+    IT("it", "Italiano"),
+    NL("nl", "Nederlands"),
+    PL("pl", "Polski"),
+    JA("ja", "日本語"),
+    KO("ko", "한국어"),
+    ZH("zh-CN", "简体中文"),
+    AR("ar", "العربية"),
+    RU("ru", "Русский"),
+    TR("tr", "Türkçe"),
+    ID("id", "Bahasa Indonesia")
 }
+
+private val SUPPORTED_BASE_TAGS = mapOf(
+    "en" to "en",
+    "es" to "es",
+    "fr" to "fr",
+    "de" to "de",
+    "pt" to "pt",
+    "it" to "it",
+    "nl" to "nl",
+    "pl" to "pl",
+    "ja" to "ja",
+    "ko" to "ko",
+    "zh" to "zh-CN",
+    "zh-cn" to "zh-CN",
+    "ar" to "ar",
+    "ru" to "ru",
+    "tr" to "tr",
+    "id" to "id",
+    "in" to "id"
+)
 
 /**
  * Provides localized Android Resources inside Compose without replacing LocalContext
@@ -38,27 +71,30 @@ fun izemStr(@StringRes id: Int, vararg formatArgs: Any): String {
 
 /**
  * Pure Kotlin locale resolver (safe for JVM unit tests without Android stubs).
- * Defaults to English ("en") unless the user explicitly chooses "es" or the device
- * system language starts with "es".
+ * Supports all 15 bundled languages and defaults cleanly to English ("en").
  */
 fun resolveEffectiveLanguageTag(
     selectedModeCode: String?,
     systemLanguageTag: String?
 ): String {
     val cleanMode = selectedModeCode?.trim()?.lowercase().orEmpty()
-    return when (cleanMode) {
-        "en" -> "en"
-        "es" -> "es"
-        else -> {
-            val sys = systemLanguageTag?.trim()?.lowercase().orEmpty()
-            if (sys == "es" || sys.startsWith("es-") || sys.startsWith("es_")) "es" else "en"
-        }
+    if (cleanMode.isNotBlank() && cleanMode != "system") {
+        SUPPORTED_BASE_TAGS[cleanMode]?.let { return it }
+        val modePrefix = cleanMode.substringBefore('-').substringBefore('_')
+        SUPPORTED_BASE_TAGS[modePrefix]?.let { return it }
     }
+    val sys = systemLanguageTag?.trim()?.lowercase().orEmpty()
+    if (sys.isNotBlank()) {
+        SUPPORTED_BASE_TAGS[sys]?.let { return it }
+        val sysPrefix = sys.substringBefore('-').substringBefore('_')
+        SUPPORTED_BASE_TAGS[sysPrefix]?.let { return it }
+    }
+    return "en"
 }
 
 /**
- * Wraps an Android Context + Configuration so Compose stringResource(...) updates
- * immediately when switching language inside Settings (works even on API 24+ and Win.apk).
+ * Wraps an Android Context + Configuration so Compose string helpers update
+ * immediately when switching language inside Settings (works on API 24+ and Win.apk).
  */
 fun createLocalizedContextAndConfig(
     baseContext: Context,

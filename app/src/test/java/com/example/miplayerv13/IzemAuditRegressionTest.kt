@@ -1348,13 +1348,25 @@ class IzemAuditRegressionTest {
     }
 
     @Test
-    fun localeResolver_defaultsToEnglish_andRespectsSpanishAndSystem() {
+    fun localeResolver_defaultsToEnglish_andRespectsAll15LanguagesAndSystem() {
         assertEquals("en", resolveEffectiveLanguageTag("en", "es-ES"))
         assertEquals("es", resolveEffectiveLanguageTag("es", "en-US"))
         assertEquals("es", resolveEffectiveLanguageTag("system", "es-MX"))
-        assertEquals("en", resolveEffectiveLanguageTag("system", "fr-FR"))
-        assertEquals("en", resolveEffectiveLanguageTag(null, "de-DE"))
-        assertEquals("en", resolveEffectiveLanguageTag("system", null))
+        assertEquals("fr", resolveEffectiveLanguageTag("system", "fr-FR"))
+        assertEquals("de", resolveEffectiveLanguageTag("system", "de-DE"))
+        assertEquals("pt", resolveEffectiveLanguageTag("system", "pt-BR"))
+        assertEquals("it", resolveEffectiveLanguageTag("system", "it-IT"))
+        assertEquals("nl", resolveEffectiveLanguageTag("nl", "en-US"))
+        assertEquals("pl", resolveEffectiveLanguageTag("pl", "en-US"))
+        assertEquals("ja", resolveEffectiveLanguageTag("system", "ja-JP"))
+        assertEquals("ko", resolveEffectiveLanguageTag("system", "ko-KR"))
+        assertEquals("zh-CN", resolveEffectiveLanguageTag("system", "zh-Hans-CN"))
+        assertEquals("ar", resolveEffectiveLanguageTag("system", "ar-SA"))
+        assertEquals("ru", resolveEffectiveLanguageTag("system", "ru-RU"))
+        assertEquals("tr", resolveEffectiveLanguageTag("system", "tr-TR"))
+        assertEquals("id", resolveEffectiveLanguageTag("system", "in-ID"))
+        assertEquals("en", resolveEffectiveLanguageTag("system", "xx-ZZ"))
+        assertEquals("en", resolveEffectiveLanguageTag(null, null))
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

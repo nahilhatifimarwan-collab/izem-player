@@ -15,16 +15,41 @@ Warm, tactile, and offline-first — combining **lossless Media3 playback**, a *
   <img src="https://img.shields.io/badge/Kotlin-2.0.20-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin" />
   <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
   <img src="https://img.shields.io/badge/Media3-1.4.1-0F9D58?style=for-the-badge&logo=googleplaymusic&logoColor=white" alt="Media3" />
+  <a href="https://github.com/nahilhatifimarwan-collab/izem-player/actions/workflows/android-ci.yml">
+    <img src="https://github.com/nahilhatifimarwan-collab/izem-player/actions/workflows/android-ci.yml/badge.svg" alt="Android CI" />
+  </a>
   <img src="https://img.shields.io/badge/Tests-75%2F75%20Passing-10B981?style=for-the-badge" alt="Tests" />
   <img src="https://img.shields.io/badge/Android-API%2024%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="API 24+" />
 </p>
 
 **[Download APK](https://github.com/nahilhatifimarwan-collab/izem-player/releases/latest)** ·
+**[Screenshots](#-screenshots)** ·
 **[Features](#-key-features)** ·
 **[Architecture](#-architecture)** ·
 **[Build from Source](#-building-from-source)** ·
 **[Roadmap](#-roadmap)**
 
+</div>
+
+---
+
+## 📸 Screenshots
+
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%">
+        <img src="docs/screenshots/turntable-analog-room.jpg" alt="IZEM Analog Room 2.5D Turntable Player" width="280" />
+        <br />
+        <sub><b>Analog Room 2.5D Turntable</b><br />Warm candle lighting, album easel, spinning vinyl & Liquid Glass controls</sub>
+      </td>
+      <td align="center" width="50%">
+        <img src="docs/screenshots/analog-room-backdrop.jpg" alt="IZEM Cozy Analog Room Backdrop" width="280" />
+        <br />
+        <sub><b>Warm Night Atmosphere</b><br />Hand-crafted room stage with dynamic tinting & rain/vinyl ambience</sub>
+      </td>
+    </tr>
+  </table>
 </div>
 
 ---

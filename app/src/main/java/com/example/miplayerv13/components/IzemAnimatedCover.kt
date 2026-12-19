@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.miplayerv13.R
 import com.example.miplayerv13.data.AlbumLinerNotesRepository
+import com.example.miplayerv13.utils.izemStr
 import com.example.miplayerv13.data.AlbumLinerNotesResult
 import com.example.miplayerv13.data.LinerNotesSource
 import com.example.miplayerv13.database.TrackEntity
@@ -543,7 +545,7 @@ fun IzemSleeveBookletSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isFlippedToBack) "CONTRAPORTADA · FICHA HI-FI" else "EDICIÓN EN FUNDA FÍSICA",
+                        text = izemStr(if (isFlippedToBack) R.string.booklet_back_tag else R.string.booklet_front_tag),
                         color = Color(0xFFE7D3BA),
                         fontFamily = sfProFont,
                         fontSize = 10.5.sp,
@@ -746,7 +748,7 @@ fun IzemSleeveBookletSheet(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "NOTAS DEL LIBRETO",
+                                            text = izemStr(R.string.booklet_liner_notes_title),
                                             color = Color(0xFFDFBE91),
                                             fontFamily = sfProFont,
                                             fontSize = 9.5.sp,
@@ -766,7 +768,7 @@ fun IzemSleeveBookletSheet(
                                     when {
                                         isLoadingNotes -> {
                                             Text(
-                                                text = "Buscando notas incrustadas y del álbum...",
+                                                text = izemStr(R.string.booklet_notes_loading),
                                                 color = Color(0xFFA89989),
                                                 fontFamily = sfProFont,
                                                 fontSize = 11.5.sp
@@ -794,7 +796,7 @@ fun IzemSleeveBookletSheet(
                                         }
                                         else -> {
                                             Text(
-                                                text = "Sin notas incrustadas ni reseña online disponible para este disco.",
+                                                text = izemStr(R.string.booklet_notes_empty),
                                                 color = Color(0xFF9E8E7C),
                                                 fontFamily = sfProFont,
                                                 fontSize = 11.sp
@@ -809,7 +811,7 @@ fun IzemSleeveBookletSheet(
                             ) { idx, track ->
                                 if (idx == 0 || idx == sideASize) {
                                     Text(
-                                        text = if (idx == 0) "CARA A" else "CARA B",
+                                        text = izemStr(if (idx == 0) R.string.booklet_side_a else R.string.booklet_side_b),
                                         color = Color(0xFF9E8E7C),
                                         fontFamily = sfProFont,
                                         fontSize = 10.sp,
@@ -886,7 +888,7 @@ fun IzemSleeveBookletSheet(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = if (isFlippedToBack) "Ver portada animada" else "Girar funda (Cara A / B)",
+                    text = izemStr(if (isFlippedToBack) R.string.booklet_flip_to_front else R.string.booklet_flip_to_back),
                     color = Color(0xFF1A1510),
                     fontFamily = sfProFont,
                     fontSize = 13.5.sp,

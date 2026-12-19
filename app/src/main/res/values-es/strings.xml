@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Izem</string>
+
+    <!-- Navegación -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_albums">Álbumes</string>
+    <string name="nav_tracks">Canciones</string>
+    <string name="nav_years">Años</string>
+    <string name="nav_artists">Artistas</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_queue">Cola</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="nav_more">Más</string>
+    <string name="nav_search">Buscar</string>
+    <string name="nav_back">Volver</string>
+    <string name="nav_menu">Menú</string>
+
+    <!-- Acciones comunes -->
+    <string name="action_play">Reproducir</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_next">Siguiente</string>
+    <string name="action_previous">Anterior</string>
+    <string name="action_shuffle">Aleatorio</string>
+    <string name="action_repeat">Repetir</string>
+    <string name="action_favorite">Favorito</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_apply">Aplicar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_refresh">Actualizar</string>
+    <string name="action_edit">Editar</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_back_to_albums">Álbumes</string>
+    <string name="action_back_to_library">Biblioteca</string>
+    <string name="action_back_to_settings">Ajustes</string>
+    <string name="action_clear">Limpiar</string>
+    <string name="action_configure">Configurar</string>
+
+    <!-- Reproductor y Tocadiscos -->
+    <string name="player_mode_turntable">Tocadiscos</string>
+    <string name="player_mode_cover">Portada</string>
+    <string name="player_no_playback">Sin reproducción</string>
+    <string name="player_minimize">Minimizar reproductor</string>
+    <string name="player_quick_tools">Herramientas rápidas</string>
+    <string name="player_sound_settings">Ajustes de sonido</string>
+    <string name="player_warm_atmosphere">Luz, lluvia y vinilo</string>
+    <string name="player_utility_lyrics">Letras</string>
+    <string name="player_utility_capture">Captura</string>
+    <string name="player_utility_tv">TV</string>
+    <string name="player_close_lyrics">Cerrar letras</string>
+    <string name="player_capture_lyric">Capturar letra</string>
+    <string name="player_speaker">Altavoz</string>
+    <string name="player_audio_output">Salida audio</string>
+    <string name="player_show_lyrics">Ver letras</string>
+    <string name="player_hide_lyrics">Ocultar letras</string>
+    <string name="player_edit_metadata">Editar metadatos</string>
+    <string name="player_capture_card">Capturar canción / letra</string>
+    <string name="player_booklet_hifi">Libreto y ficha Hi-Fi</string>
+    <string name="player_cast_to_tv">Enviar a TV (Cast)</string>
+    <string name="player_profile_label">Perfil: %1$s</string>
+    <string name="player_eq_dsp">Ecualizador y DSP</string>
+    <string name="player_automix_on">AutoMix: Activado</string>
+    <string name="player_automix_off">AutoMix: Desactivado</string>
+    <string name="player_smart_shuffle">Aleatorio inteligente</string>
+    <string name="player_shuffle_on">Aleatorio activo</string>
+    <string name="player_sleep_timer">Temporizador nocturno</string>
+    <string name="player_sleep_end_track">Sleep: Fin pista</string>
+    <string name="player_sleep_end_album">Sleep: Fin álbum</string>
+    <string name="player_sleep_minutes">Sleep: %1$dm</string>
+    <string name="player_eq_and_tempo">Ecualizador y Tiempo</string>
+    <string name="player_eq_5_band">Ecualizador de 5 bandas</string>
+    <string name="player_open_wrapped">Izem Wrapped</string>
+
+    <!-- Enviar a TV -->
+    <string name="cast_title">Enviar a TV y salidas</string>
+    <string name="cast_connect_tv">Conectar a TV (Cast / Miracast)</string>
+    <string name="cast_connect_tv_sub">Abre el selector de pantalla inalámbrica del sistema</string>
+    <string name="cast_audio_output_btn">Salida audio</string>
+    <string name="cast_share_dlna_btn">App TV / DLNA</string>
+    <string name="cast_detected_outputs">Salidas detectadas (%1$d)</string>
+    <string name="cast_no_extra_outputs">No se detectaron rutas de salida adicionales ahora mismo. Conecta tu TV, HDMI o Bluetooth y pulsa actualizar.</string>
+    <string name="cast_badge_tv_wireless">TV / Inal.</string>
+    <string name="cast_opening_system">Abriendo pantalla inalámbrica / Cast del sistema...</string>
+    <string name="cast_unavailable_env">Este entorno no dispone de menú Cast nativo. Usa \'App TV / DLNA\' o conecta por HDMI/Bluetooth.</string>
+    <string name="cast_no_track_share">Reproduce una pista local para enviarla a otra app de TV o DLNA.</string>
+    <string name="cast_no_apps_share">No hay aplicaciones de TV o DLNA disponibles para recibir audio.</string>
+    <string name="cast_no_output_picker">No se pudo abrir el selector de salida de audio en este dispositivo.</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_tracks_count">%1$d pistas</string>
+    <string name="settings_mode_essential">Esencial</string>
+    <string name="settings_mode_advanced">Avanzado</string>
+    <string name="settings_cat_appearance">Apariencia y Cristal</string>
+    <string name="settings_cat_audio">Audio y Reproducción</string>
+    <string name="settings_cat_library">Biblioteca y Letras</string>
+    <string name="settings_cat_omitted">Archivos Omitidos</string>
+    <string name="settings_cat_performance">Rendimiento</string>
+    <string name="settings_cat_wrapped">Wrapped y Privacidad</string>
+    <string name="settings_cat_backup">Copias de Seguridad</string>
+    <string name="settings_cat_widgets">Widgets</string>
+    <string name="settings_section_language">Idioma</string>
+    <string name="settings_language_system">Sistema</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_es">Español</string>
+    <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_dynamic_color">Color dinámico de carátula</string>
+    <string name="settings_dynamic_color_sub">Adapta los acentos a cada álbum</string>
+    <string name="settings_custom_color_hint">Elige un color fijo o cualquier código #RRGGBB</string>
+    <string name="settings_nuvio_intensity">Intensidad del color Nuvio</string>
+    <string name="settings_warm_lamp">Modo Lámpara Cálida</string>
+    <string name="settings_warm_lamp_sub">Luz tenue y acogedora tipo mesita de noche</string>
+    <string name="settings_edit_profile">Editar perfil</string>
+    <string name="settings_my_json_data">Mis datos JSON</string>
+    <string name="settings_section_audio_dj">Audio y DJ</string>
+    <string name="settings_automix_crossfade">Mezcla automática (Crossfade)</string>
+    <string name="settings_gapless">Reproducción sin pausas (Gapless)</string>
+    <string name="settings_gapless_sub">Enlaza álbumes en directo sin cortes</string>
+    <string name="settings_replaygain">Normalizar volumen (ReplayGain / R128)</string>
+    <string name="settings_replaygain_sub">Equilibra niveles entre discos antiguos y modernos</string>
+    <string name="settings_audio_profiles">Perfiles de audio y Auto-EQ</string>
+    <string name="settings_audio_profiles_sub">Ajuste automático por dispositivo</string>
+    <string name="settings_section_library_lyrics">Biblioteca y Letras</string>
+    <string name="settings_music_folder">Carpeta de música</string>
+    <string name="settings_music_folder_auto">Music/Izem (automático)</string>
+    <string name="settings_rescan_library">Re-escanear biblioteca</string>
+    <string name="settings_rescan_library_sub">Actualiza pistas y carátulas</string>
+    <string name="settings_enrich_online">Completar metadatos faltantes online</string>
+    <string name="settings_enrich_online_running">Completando metadatos online...</string>
+    <string name="settings_enrich_online_sub">Busca álbum, año, género y carátula (iTunes gratis, sin API key)</string>
+    <string name="settings_enrich_done_empty">Todas tus pistas ya tienen metadatos completos.</string>
+    <string name="settings_enrich_done_none">No se encontraron datos nuevos online (%1$d revisadas).</string>
+    <string name="settings_enrich_done_updated">%1$d de %2$d pistas completadas automáticamente.</string>
+    <string name="settings_online_lyrics">Letras online</string>
+    <string name="settings_online_lyrics_sub">Las letras incrustadas se leen primero</string>
+    <string name="settings_section_wrapped">Izem Wrapped</string>
+    <string name="settings_wrapped_record">Registrar escuchas</string>
+    <string name="settings_wrapped_record_sub">Resumen local sin salir del dispositivo</string>
+    <string name="settings_wrapped_open">Abrir Izem Wrapped</string>
+    <string name="settings_wrapped_open_sub">Ver tu resumen semanal y anual</string>
+    <string name="settings_section_advanced">Herramientas avanzadas</string>
+    <string name="settings_adv_glass_accent">Cristal y acento</string>
+    <string name="settings_adv_dsp_dj">DSP, DJ y velocidad</string>
+    <string name="settings_adv_library_omitted">Biblioteca, omitidos y caché</string>
+    <string name="settings_adv_perf">Rendimiento y movimiento</string>
+    <string name="settings_adv_backup">Copias de seguridad</string>
+    <string name="settings_adv_backup_sub">Exportar o restaurar JSON</string>
+    <string name="settings_adv_widgets">Widgets</string>
+    <string name="settings_adv_widgets_sub">Escritorio</string>
+
+    <!-- Selector de color HEX / HSV -->
+    <string name="color_picker_hex_label">Código #RRGGBB</string>
+    <string name="color_picker_hue">Matiz</string>
+    <string name="color_picker_saturation">Saturación</string>
+    <string name="color_picker_brightness">Brillo</string>
+    <string name="color_mode_custom">Libre</string>
+
+    <!-- Editor de metadatos y libreto -->
+    <string name="meta_editor_title">Editor manual de metadatos</string>
+    <string name="meta_search_online">Buscar metadatos y carátula online</string>
+    <string name="meta_searching_online">Buscando metadatos online...</string>
+    <string name="meta_no_online_match">No se encontraron coincidencias online (comprueba tu conexión).</string>
+    <string name="meta_pick_match">Toca una coincidencia para aplicar metadatos y carátula:</string>
+    <string name="meta_manual_preserved">Los cambios manuales se conservan entre reescaneos.</string>
+    <string name="meta_tap_cover">Toca para cambiar carátula</string>
+    <string name="meta_new_cover_ready">Nueva carátula seleccionada</string>
+    <string name="booklet_front_tag">EDICIÓN EN FUNDA FÍSICA</string>
+    <string name="booklet_back_tag">CONTRAPORTADA · FICHA HI-FI</string>
+    <string name="booklet_liner_notes_title">NOTAS DEL LIBRETO</string>
+    <string name="booklet_notes_loading">Buscando notas incrustadas y del álbum...</string>
+    <string name="booklet_notes_empty">Sin notas incrustadas ni reseña online disponible para este disco.</string>
+    <string name="booklet_flip_to_back">Girar funda (Cara A / B)</string>
+    <string name="booklet_flip_to_front">Ver portada animada</string>
+    <string name="booklet_side_a">CARA A</string>
+    <string name="booklet_side_b">CARA B</string>
+
+    <!-- Playlists IA -->
+    <string name="ai_public_free_badge">IA Pública gratis</string>
+    <string name="ai_groq_on_badge">Groq ON</string>
+    <string name="ai_draft_ready">Borrador listo vía %1$s (%2$d pistas). Edítalo a tu gusto antes de guardar.</string>
+    <string name="ai_draft_local_ready">Borrador local inteligente listo (%1$d pistas).</string>
+</resources>

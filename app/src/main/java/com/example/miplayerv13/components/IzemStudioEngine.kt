@@ -72,6 +72,9 @@ import coil.compose.AsyncImage
 import com.example.miplayerv13.ui.liquidglass.*
 import com.example.miplayerv13.ui.theme.IzemTheme
 import com.example.miplayerv13.database.TrackEntity
+import com.example.miplayerv13.utils.IzemLanguageMode
+import com.example.miplayerv13.utils.izemStr
+import com.example.miplayerv13.R
 import com.example.miplayerv13.viewmodel.TrackSortOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -308,6 +311,11 @@ class IzemSettingsState(context: Context) {
             ?: IzemThemeMode.NUVIO_DYNAMIC
     )
         private set
+    var languageMode by mutableStateOf(
+        IzemLanguageMode.entries.find { it.name == prefs.getString("izem_language_mode", IzemLanguageMode.EN.name) }
+            ?: IzemLanguageMode.EN
+    )
+        private set
     var customAccentHex by mutableStateOf(
         normalizeHexColor(prefs.getString("izem_custom_accent_hex", "#38BDF8") ?: "#38BDF8")
     )
@@ -397,6 +405,11 @@ class IzemSettingsState(context: Context) {
     fun updateThemeMode(mode: IzemThemeMode) {
         themeMode = mode
         prefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
+    fun updateLanguageMode(mode: IzemLanguageMode) {
+        languageMode = mode
+        prefs.edit().putString("izem_language_mode", mode.name).apply()
     }
 
     fun updateCustomAccentHex(hex: String) {
@@ -548,6 +561,9 @@ class IzemSettingsState(context: Context) {
         themeMode = IzemThemeMode.entries.find {
             it.name == prefs.getString("theme_mode", IzemThemeMode.NUVIO_DYNAMIC.name)
         } ?: IzemThemeMode.NUVIO_DYNAMIC
+        languageMode = IzemLanguageMode.entries.find {
+            it.name == prefs.getString("izem_language_mode", IzemLanguageMode.EN.name)
+        } ?: IzemLanguageMode.EN
         customAccentHex = normalizeHexColor(
             prefs.getString("izem_custom_accent_hex", "#38BDF8") ?: "#38BDF8"
         )
@@ -1612,7 +1628,7 @@ fun TrackMetadataEditorDialog(
         shape = ContinuousSquircle(24.dp),
         title = {
             Text(
-                text = "Editor manual de metadatos",
+                text = izemStr(R.string.meta_editor_title),
                 color = colors.textPrimary,
                 fontFamily = sfProFont,
                 fontWeight = FontWeight.Bold,
@@ -1654,7 +1670,7 @@ fun TrackMetadataEditorDialog(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (pickedCoverUri != null) "Nueva carátula seleccionada" else "Toca para cambiar carátula",
+                                text = if (pickedCoverUri != null) izemStr(R.string.meta_new_cover_ready) else izemStr(R.string.meta_tap_cover),
                                 color = colors.accentText,
                                 fontFamily = sfProFont,
                                 fontSize = 13.sp,
@@ -1662,7 +1678,7 @@ fun TrackMetadataEditorDialog(
                                 modifier = Modifier.clickable { imagePicker.launch("image/*") }
                             )
                             Text(
-                                text = "Los cambios manuales se conservan entre reescaneos.",
+                                text = izemStr(R.string.meta_manual_preserved),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 11.5.sp
@@ -1709,7 +1725,7 @@ fun TrackMetadataEditorDialog(
                             )
                             Spacer(Modifier.width(7.dp))
                             Text(
-                                text = if (isSearchingOnline) "Buscando metadatos online..." else "Buscar metadatos y carátula online",
+                                text = izemStr(if (isSearchingOnline) R.string.meta_searching_online else R.string.meta_search_online),
                                 color = colors.accentText,
                                 fontFamily = sfProFont,
                                 fontSize = 12.5.sp,

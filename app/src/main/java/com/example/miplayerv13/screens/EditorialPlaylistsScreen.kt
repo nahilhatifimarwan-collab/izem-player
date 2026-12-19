@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import com.example.miplayerv13.utils.izemStr
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -351,7 +353,7 @@ fun EditorialPlaylistsScreen(
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
-                            text = if (groqApiKey.isNotBlank()) "Groq ON" else "IA Pública gratis",
+                            text = izemStr(if (groqApiKey.isNotBlank()) R.string.ai_groq_on_badge else R.string.ai_public_free_badge),
                             color = if (groqApiKey.isNotBlank()) colors.accentText else colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 11.sp,

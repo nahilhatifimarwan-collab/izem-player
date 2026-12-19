@@ -54,7 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.miplayerv13.R
 import com.example.miplayerv13.components.IzemAppearanceMode
+import com.example.miplayerv13.utils.izemStr
 import com.example.miplayerv13.components.IzemLogoBadge
 import com.example.miplayerv13.components.computeWcagRailPalette
 import com.example.miplayerv13.ui.liquidglass.ContinuousSquircle
@@ -387,6 +389,7 @@ fun EditorialNavRail(
                         label = "NavIconTint"
                     )
 
+                    val sectionLabel = section.localizedTitle()
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -402,7 +405,7 @@ fun EditorialNavRail(
                             }
                             .semantics {
                                 selected = isSelected
-                                contentDescription = section.title
+                                contentDescription = sectionLabel
                             }
                             .padding(horizontal = if (isExpanded) 12.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -418,7 +421,7 @@ fun EditorialNavRail(
                         if (isExpanded) {
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = section.title,
+                                text = section.localizedTitle(),
                                 color = if (isSelected) {
                                     if (colors.isDark) colors.oakLight else Color(0xFF1A1713)
                                 } else {
@@ -594,7 +597,7 @@ fun IzemPortraitBottomNavBar(
         primaryTabs.forEach { tab ->
             val selected = currentSection == tab
             PortraitNavTabItem(
-                label = tab.title,
+                label = tab.localizedTitle(),
                 icon = getSectionIcon(tab),
                 selected = selected,
                 accentColor = colors.accentText,
@@ -610,7 +613,7 @@ fun IzemPortraitBottomNavBar(
         }
 
         PortraitNavTabItem(
-            label = "Más",
+            label = izemStr(R.string.nav_more),
             icon = Icons.Rounded.GridView,
             selected = secondaryActive,
             accentColor = colors.accentText,

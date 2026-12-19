@@ -46,7 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.miplayerv13.R
 import com.example.miplayerv13.audio.DjTransitionStyle
+import com.example.miplayerv13.utils.IzemLanguageMode
+import com.example.miplayerv13.utils.izemStr
 import com.example.miplayerv13.audio.ReplayGainMode
 import com.example.miplayerv13.components.AnimatedCoverStyle
 import com.example.miplayerv13.components.IzemAppearanceMode
@@ -257,7 +260,7 @@ fun EditorialSettingsScreen(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text(
-                        text = "Ajustes",
+                        text = izemStr(R.string.settings_title),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 34.sp,
@@ -265,7 +268,7 @@ fun EditorialSettingsScreen(
                         letterSpacing = (-0.8).sp
                     )
                     Text(
-                        text = "${allTracks.size} pistas",
+                        text = izemStr(R.string.settings_tracks_count, allTracks.size),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp,
@@ -331,7 +334,10 @@ fun EditorialSettingsScreen(
                                 .padding(6.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            listOf(false to "Esencial", true to "Avanzado").forEach { (adv, label) ->
+                            listOf(
+                                false to izemStr(R.string.settings_mode_essential),
+                                true to izemStr(R.string.settings_mode_advanced)
+                            ).forEach { (adv, label) ->
                                 val selected = settings.isAdvancedMode == adv
                                 Box(
                                     modifier = Modifier
@@ -452,9 +458,47 @@ fun EditorialSettingsScreen(
                     }
                 }
 
+                // 1. Apariencia + Idioma (simple y visual)
+                item(key = "simple_language") {
+                    SettingsSectionTitle(izemStr(R.string.settings_section_language), sfProFont)
+                    SettingsGroupBox {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                IzemLanguageMode.EN to izemStr(R.string.settings_language_en),
+                                IzemLanguageMode.ES to izemStr(R.string.settings_language_es),
+                                IzemLanguageMode.SYSTEM to izemStr(R.string.settings_language_system)
+                            ).forEach { (langMode, label) ->
+                                val selected = settings.languageMode == langMode
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(ContinuousSquircle(12.dp))
+                                        .background(if (selected) colors.textPrimary else colors.surfaceElevated)
+                                        .clickable { settings.updateLanguageMode(langMode) }
+                                        .padding(vertical = 9.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        color = if (selected) colors.surface else colors.textPrimary,
+                                        fontFamily = sfProFont,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // 1. Apariencia (simple y visual)
                 item(key = "simple_appearance") {
-                    SettingsSectionTitle("Apariencia", sfProFont)
+                    SettingsSectionTitle(izemStr(R.string.settings_section_appearance), sfProFont)
                     SettingsGroupBox {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -477,9 +521,9 @@ fun EditorialSettingsScreen(
                                     ) {
                                         Text(
                                             text = when (mode) {
-                                                IzemAppearanceMode.SYSTEM -> "Sistema"
-                                                IzemAppearanceMode.LIGHT_IVORY -> "Claro"
-                                                IzemAppearanceMode.DARK_OBSIDIAN -> "Oscuro"
+                                                IzemAppearanceMode.SYSTEM -> izemStr(R.string.settings_theme_system)
+                                                IzemAppearanceMode.LIGHT_IVORY -> izemStr(R.string.settings_theme_light)
+                                                IzemAppearanceMode.DARK_OBSIDIAN -> izemStr(R.string.settings_theme_dark)
                                             },
                                             color = if (selected) colors.surface else colors.textPrimary,
                                             fontFamily = sfProFont,
@@ -519,8 +563,8 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Palette,
                             iconBg = Color(0xFFD9872E),
-                            title = "Color dinámico de carátula",
-                            subtitle = "Adapta los acentos a cada álbum",
+                            title = izemStr(R.string.settings_dynamic_color),
+                            subtitle = izemStr(R.string.settings_dynamic_color_sub),
                             checked = settings.themeMode == IzemThemeMode.NUVIO_DYNAMIC,
                             onCheckedChange = { useDynamic ->
                                 settings.updateThemeMode(
@@ -536,7 +580,7 @@ fun EditorialSettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "Elige un color fijo o cualquier código #RRGGBB",
+                                    text = izemStr(R.string.settings_custom_color_hint),
                                     color = colors.textSecondary,
                                     fontFamily = sfProFont,
                                     fontSize = 11.5.sp
@@ -587,7 +631,7 @@ fun EditorialSettingsScreen(
                         }
                         SettingsInsetDivider()
                         SettingsSliderRow(
-                            title = "Intensidad del color Nuvio",
+                            title = izemStr(R.string.settings_nuvio_intensity),
                             valueText = "${(settings.nuvioTintIntensity * 100).toInt()}%",
                             value = settings.nuvioTintIntensity,
                             range = 0f..1.6f,
@@ -599,8 +643,8 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Lightbulb,
                             iconBg = Color(0xFFE8A252),
                             iconTint = Color(0xFF1A120B),
-                            title = "Modo Lámpara Cálida",
-                            subtitle = "Luz tenue y acogedora tipo mesita de noche",
+                            title = izemStr(R.string.settings_warm_lamp),
+                            subtitle = izemStr(R.string.settings_warm_lamp_sub),
                             checked = settings.warmLampMode,
                             onCheckedChange = { settings.updateWarmLampMode(it) },
                             sfProFont = sfProFont
@@ -610,7 +654,7 @@ fun EditorialSettingsScreen(
 
                 // 2. Audio y DJ (conciso)
                 item(key = "simple_audio") {
-                    SettingsSectionTitle("Audio y DJ", sfProFont)
+                    SettingsSectionTitle(izemStr(R.string.settings_section_audio_dj), sfProFont)
                     SettingsGroupBox {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -622,7 +666,7 @@ fun EditorialSettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Mezcla automática (Crossfade)",
+                                    text = izemStr(R.string.settings_automix_crossfade),
                                     color = colors.textPrimary,
                                     fontFamily = sfProFont,
                                     fontSize = 14.sp,
@@ -669,8 +713,8 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.AllInclusive,
                             iconBg = Color(0xFF0E7490),
-                            title = "Reproducción sin pausas (Gapless)",
-                            subtitle = "Enlaza álbumes en directo sin cortes",
+                            title = izemStr(R.string.settings_gapless),
+                            subtitle = izemStr(R.string.settings_gapless_sub),
                             checked = settings.gaplessEnabled,
                             onCheckedChange = {
                                 settings.updateGapless(it)
@@ -739,7 +783,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Headphones,
                             iconBg = colors.oakLight,
                             iconTint = Color(0xFF1A1713),
-                            title = "Perfiles de audio y Auto-EQ",
+                            title = izemStr(R.string.settings_audio_profiles),
                             subtitle = if (activeAudioProfileLabel.isNotBlank()) "Activo: $activeAudioProfileLabel" else "Ajuste automático por dispositivo",
                             onClick = onOpenAudioProfiles,
                             sfProFont = sfProFont
@@ -749,14 +793,14 @@ fun EditorialSettingsScreen(
 
                 // 3. Biblioteca y Letras (limpio)
                 item(key = "simple_library") {
-                    SettingsSectionTitle("Biblioteca y Letras", sfProFont)
+                    SettingsSectionTitle(izemStr(R.string.settings_section_library_lyrics), sfProFont)
                     SettingsGroupBox {
                         SettingsActionRow(
                             icon = Icons.Rounded.FolderOpen,
                             iconBg = colors.oakLight,
                             iconTint = Color(0xFF1A1713),
-                            title = "Carpeta de música",
-                            subtitle = selectedMusicRootPath.ifBlank { "Music/Izem (automático)" },
+                            title = izemStr(R.string.settings_music_folder),
+                            subtitle = selectedMusicRootPath.ifBlank { izemStr(R.string.settings_music_folder_auto) },
                             onClick = {
                                 draftMusicPath = selectedMusicRootPath
                                 showMusicPathDialog = true
@@ -767,8 +811,8 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.Refresh,
                             iconBg = Color(0xFF2B6CB0),
-                            title = "Re-escanear biblioteca",
-                            subtitle = "Actualiza pistas y carátulas",
+                            title = izemStr(R.string.settings_rescan_library),
+                            subtitle = izemStr(R.string.settings_rescan_library_sub),
                             onClick = onRescanLibrary,
                             sfProFont = sfProFont
                         )
@@ -776,8 +820,8 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Lyrics,
                             iconBg = Color(0xFFB83280),
-                            title = "Letras online",
-                            subtitle = "Las letras incrustadas se leen primero",
+                            title = izemStr(R.string.settings_online_lyrics),
+                            subtitle = izemStr(R.string.settings_online_lyrics_sub),
                             checked = settings.musixmatchSyncEnabled,
                             onCheckedChange = { settings.updateMusixmatch(it) },
                             sfProFont = sfProFont
@@ -787,13 +831,13 @@ fun EditorialSettingsScreen(
 
                 // 4. Wrapped
                 item(key = "simple_wrapped") {
-                    SettingsSectionTitle("Izem Wrapped", sfProFont)
+                    SettingsSectionTitle(izemStr(R.string.settings_section_wrapped), sfProFont)
                     SettingsGroupBox {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.AutoAwesome,
                             iconBg = Color(0xFFD9872E),
-                            title = "Registrar escuchas",
-                            subtitle = "Resumen local sin salir del dispositivo",
+                            title = izemStr(R.string.settings_wrapped_record),
+                            subtitle = izemStr(R.string.settings_wrapped_record_sub),
                             checked = wrappedEnabled,
                             onCheckedChange = { wantEnable ->
                                 if (wantEnable) {
@@ -810,8 +854,8 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Insights,
                             iconBg = Color(0xFFEBDAC0),
                             iconTint = Color(0xFF1A1510),
-                            title = "Abrir Izem Wrapped",
-                            subtitle = "Ver tu resumen semanal y anual",
+                            title = izemStr(R.string.settings_wrapped_open),
+                            subtitle = izemStr(R.string.settings_wrapped_open_sub),
                             onClick = onOpenWrappedStory,
                             sfProFont = sfProFont
                         )
@@ -821,7 +865,7 @@ fun EditorialSettingsScreen(
                 // 5. Opciones avanzadas (visibles en modo Avanzado)
                 if (settings.isAdvancedMode) {
                     item(key = "simple_advanced_toggle") {
-                        SettingsSectionTitle("Herramientas avanzadas", sfProFont)
+                        SettingsSectionTitle(izemStr(R.string.settings_section_advanced), sfProFont)
                         SettingsGroupBox {
                             SettingsCategoryRow(
                                 icon = Icons.Rounded.Palette,
@@ -2146,7 +2190,7 @@ private fun IzemCustomHexColorPickerCard(
                         onHexSelected(formatHexColor(parsed))
                     }
                 },
-                label = { Text("Código #RRGGBB", fontFamily = sfProFont, fontSize = 11.sp) },
+                label = { Text(izemStr(R.string.color_picker_hex_label), fontFamily = sfProFont, fontSize = 11.sp) },
                 placeholder = { Text("#FFFFFF", fontFamily = FontFamily.Monospace) },
                 isError = !isHexValid,
                 singleLine = true,
@@ -2191,7 +2235,7 @@ private fun IzemCustomHexColorPickerCard(
         // Hue slider with rainbow gradient guide bar
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Matiz", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
+                Text(izemStr(R.string.color_picker_hue), color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
                 Text("${hue.toInt()}°", color = colors.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp)
             }
             Box(
@@ -2233,7 +2277,7 @@ private fun IzemCustomHexColorPickerCard(
         // Saturation slider
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Saturación", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
+                Text(izemStr(R.string.color_picker_saturation), color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
                 Text("${(sat * 100).toInt()}%", color = colors.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp)
             }
             Slider(
@@ -2256,7 +2300,7 @@ private fun IzemCustomHexColorPickerCard(
         // Value/Brightness slider
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Brillo", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
+                Text(izemStr(R.string.color_picker_brightness), color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
                 Text("${(value * 100).toInt()}%", color = colors.textPrimary, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp)
             }
             Slider(

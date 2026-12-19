@@ -50,6 +50,7 @@ import com.example.miplayerv13.data.IzemUserProfile
 import com.example.miplayerv13.data.LinerNotesSource
 import com.example.miplayerv13.data.MoodPlaylistGenerator
 import com.example.miplayerv13.data.OnlineMetadataEnricher
+import com.example.miplayerv13.utils.resolveEffectiveLanguageTag
 import com.example.miplayerv13.data.PlaylistEnergyArc
 import com.example.miplayerv13.data.WrappedPeriod
 import com.example.miplayerv13.data.WrappedSessionTracker
@@ -1344,6 +1345,16 @@ class IzemAuditRegressionTest {
         """.trimIndent()
         assertEquals(listOf(2, 0, 4), MoodPlaylistGenerator.extractTrackIndicesFromAiJson(wrapped, 10))
         assertEquals(emptyList<Int>(), MoodPlaylistGenerator.extractTrackIndicesFromAiJson("sin numeros", 10))
+    }
+
+    @Test
+    fun localeResolver_defaultsToEnglish_andRespectsSpanishAndSystem() {
+        assertEquals("en", resolveEffectiveLanguageTag("en", "es-ES"))
+        assertEquals("es", resolveEffectiveLanguageTag("es", "en-US"))
+        assertEquals("es", resolveEffectiveLanguageTag("system", "es-MX"))
+        assertEquals("en", resolveEffectiveLanguageTag("system", "fr-FR"))
+        assertEquals("en", resolveEffectiveLanguageTag(null, "de-DE"))
+        assertEquals("en", resolveEffectiveLanguageTag("system", null))
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

@@ -1,3 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Izem</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_albums">Albums</string>
+    <string name="nav_tracks">Tracks</string>
+    <string name="nav_years">Years</string>
+    <string name="nav_artists">Artists</string>
+    <string name="nav_favorites">Favorites</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_queue">Queue</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_more">More</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_back">Back</string>
+    <string name="nav_menu">Menu</string>
+
+    <!-- Common Actions -->
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_next">Next</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_shuffle">Shuffle</string>
+    <string name="action_repeat">Repeat</string>
+    <string name="action_favorite">Favorite</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_apply">Apply</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_share">Share</string>
+    <string name="action_back_to_albums">Albums</string>
+    <string name="action_back_to_library">Library</string>
+    <string name="action_back_to_settings">Settings</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_configure">Configure</string>
+
+    <!-- Player Chrome & Turntable -->
+    <string name="player_mode_turntable">Turntable</string>
+    <string name="player_mode_cover">Cover</string>
+    <string name="player_no_playback">Nothing playing</string>
+    <string name="player_minimize">Minimize player</string>
+    <string name="player_quick_tools">Quick tools</string>
+    <string name="player_sound_settings">Sound settings</string>
+    <string name="player_warm_atmosphere">Warm light, rain &amp; vinyl</string>
+    <string name="player_utility_lyrics">Lyrics</string>
+    <string name="player_utility_capture">Capture</string>
+    <string name="player_utility_tv">TV</string>
+    <string name="player_close_lyrics">Close lyrics</string>
+    <string name="player_capture_lyric">Capture lyric</string>
+    <string name="player_speaker">Speaker</string>
+    <string name="player_audio_output">Audio output</string>
+    <string name="player_show_lyrics">Show lyrics</string>
+    <string name="player_hide_lyrics">Hide lyrics</string>
+    <string name="player_edit_metadata">Edit metadata</string>
+    <string name="player_capture_card">Capture song / lyric</string>
+    <string name="player_booklet_hifi">Sleeve &amp; Hi-Fi info</string>
+    <string name="player_cast_to_tv">Cast to TV</string>
+    <string name="player_profile_label">Profile: %1$s</string>
+    <string name="player_eq_dsp">Equalizer &amp; DSP</string>
+    <string name="player_automix_on">AutoMix: On</string>
+    <string name="player_automix_off">AutoMix: Off</string>
+    <string name="player_smart_shuffle">Smart shuffle</string>
+    <string name="player_shuffle_on">Shuffle active</string>
+    <string name="player_sleep_timer">Sleep timer</string>
+    <string name="player_sleep_end_track">Sleep: End of track</string>
+    <string name="player_sleep_end_album">Sleep: End of album</string>
+    <string name="player_sleep_minutes">Sleep: %1$dm</string>
+    <string name="player_eq_and_tempo">Equalizer &amp; Tempo</string>
+    <string name="player_eq_5_band">5-band Equalizer</string>
+    <string name="player_open_wrapped">Izem Wrapped</string>
+
+    <!-- Cast to TV Sheet -->
+    <string name="cast_title">Cast to TV &amp; outputs</string>
+    <string name="cast_connect_tv">Connect to TV (Cast / Miracast)</string>
+    <string name="cast_connect_tv_sub">Opens the system wireless display picker</string>
+    <string name="cast_audio_output_btn">Audio output</string>
+    <string name="cast_share_dlna_btn">TV / DLNA app</string>
+    <string name="cast_detected_outputs">Detected outputs (%1$d)</string>
+    <string name="cast_no_extra_outputs">No extra output routes detected right now. Connect your TV, HDMI, or Bluetooth device and tap refresh.</string>
+    <string name="cast_badge_tv_wireless">TV / Wireless</string>
+    <string name="cast_opening_system">Opening system wireless display / Cast menu...</string>
+    <string name="cast_unavailable_env">This environment has no native Cast menu. Use \'TV / DLNA app\' or connect via HDMI/Bluetooth.</string>
+    <string name="cast_no_track_share">Play a local track first to send it to another TV or DLNA app.</string>
+    <string name="cast_no_apps_share">No TV or DLNA apps are available to receive audio.</string>
+    <string name="cast_no_output_picker">Could not open the audio output picker on this device.</string>
+
+    <!-- Settings Hub & Modes -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_tracks_count">%1$d tracks</string>
+    <string name="settings_mode_essential">Essential</string>
+    <string name="settings_mode_advanced">Advanced</string>
+    <string name="settings_cat_appearance">Appearance &amp; Glass</string>
+    <string name="settings_cat_audio">Audio &amp; Playback</string>
+    <string name="settings_cat_library">Library &amp; Lyrics</string>
+    <string name="settings_cat_omitted">Omitted Files</string>
+    <string name="settings_cat_performance">Performance</string>
+    <string name="settings_cat_wrapped">Wrapped &amp; Privacy</string>
+    <string name="settings_cat_backup">Backups</string>
+    <string name="settings_cat_widgets">Widgets</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_system">System</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_es">Español</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic cover color</string>
+    <string name="settings_dynamic_color_sub">Adapts accents to each album cover</string>
+    <string name="settings_custom_color_hint">Pick a preset accent or any #RRGGBB hex code</string>
+    <string name="settings_nuvio_intensity">Nuvio color intensity</string>
+    <string name="settings_warm_lamp">Warm Lamp Mode</string>
+    <string name="settings_warm_lamp_sub">Soft, cozy bedside light</string>
+    <string name="settings_edit_profile">Edit profile</string>
+    <string name="settings_my_json_data">My JSON data</string>
+    <string name="settings_section_audio_dj">Audio &amp; DJ</string>
+    <string name="settings_automix_crossfade">AutoMix (Crossfade)</string>
+    <string name="settings_gapless">Gapless playback</string>
+    <string name="settings_gapless_sub">Seamless live and concept album transitions</string>
+    <string name="settings_replaygain">Volume normalization (ReplayGain / R128)</string>
+    <string name="settings_replaygain_sub">Balances loudness between classic and modern masters</string>
+    <string name="settings_audio_profiles">Audio profiles &amp; Auto-EQ</string>
+    <string name="settings_audio_profiles_sub">Automatic tuning per output device</string>
+    <string name="settings_section_library_lyrics">Library &amp; Lyrics</string>
+    <string name="settings_music_folder">Music folder</string>
+    <string name="settings_music_folder_auto">Music/Izem (automatic)</string>
+    <string name="settings_rescan_library">Rescan library</string>
+    <string name="settings_rescan_library_sub">Updates tracks and cover art</string>
+    <string name="settings_enrich_online">Complete missing metadata online</string>
+    <string name="settings_enrich_online_running">Completing online metadata...</string>
+    <string name="settings_enrich_online_sub">Looks up album, year, genre &amp; artwork (free iTunes API, no key)</string>
+    <string name="settings_enrich_done_empty">All your tracks already have complete metadata.</string>
+    <string name="settings_enrich_done_none">No new online metadata found (%1$d checked).</string>
+    <string name="settings_enrich_done_updated">%1$d of %2$d tracks updated automatically.</string>
+    <string name="settings_online_lyrics">Online lyrics</string>
+    <string name="settings_online_lyrics_sub">Embedded lyrics are always read first</string>
+    <string name="settings_section_wrapped">Izem Wrapped</string>
+    <string name="settings_wrapped_record">Track listening history</string>
+    <string name="settings_wrapped_record_sub">Local summary that never leaves your device</string>
+    <string name="settings_wrapped_open">Open Izem Wrapped</string>
+    <string name="settings_wrapped_open_sub">View your weekly and yearly highlights</string>
+    <string name="settings_section_advanced">Advanced tools</string>
+    <string name="settings_adv_glass_accent">Glass &amp; accent</string>
+    <string name="settings_adv_dsp_dj">DSP, DJ &amp; tempo</string>
+    <string name="settings_adv_library_omitted">Library, omitted &amp; cache</string>
+    <string name="settings_adv_perf">Performance &amp; motion</string>
+    <string name="settings_adv_backup">Backups</string>
+    <string name="settings_adv_backup_sub">Export or restore JSON</string>
+    <string name="settings_adv_widgets">Widgets</string>
+    <string name="settings_adv_widgets_sub">Home screen</string>
+
+    <!-- Hex / HSV Color Picker -->
+    <string name="color_picker_hex_label">Hex code #RRGGBB</string>
+    <string name="color_picker_hue">Hue</string>
+    <string name="color_picker_saturation">Saturation</string>
+    <string name="color_picker_brightness">Brightness</string>
+    <string name="color_mode_custom">Custom</string>
+
+    <!-- Metadata Editor & Sleeve Booklet -->
+    <string name="meta_editor_title">Track metadata editor</string>
+    <string name="meta_search_online">Search metadata &amp; cover online</string>
+    <string name="meta_searching_online">Searching metadata online...</string>
+    <string name="meta_no_online_match">No online matches found (check your connection).</string>
+    <string name="meta_pick_match">Tap a match to apply metadata &amp; cover art:</string>
+    <string name="meta_manual_preserved">Manual edits are preserved across rescans.</string>
+    <string name="meta_tap_cover">Tap to change cover art</string>
+    <string name="meta_new_cover_ready">New cover selected</string>
+    <string name="booklet_front_tag">PHYSICAL SLEEVE EDITION</string>
+    <string name="booklet_back_tag">BACK COVER · HI-FI SPECS</string>
+    <string name="booklet_liner_notes_title">LINER NOTES</string>
+    <string name="booklet_notes_loading">Checking embedded and album notes...</string>
+    <string name="booklet_notes_empty">No embedded notes or online review available for this album.</string>
+    <string name="booklet_flip_to_back">Flip sleeve (Side A / B)</string>
+    <string name="booklet_flip_to_front">View animated cover</string>
+    <string name="booklet_side_a">SIDE A</string>
+    <string name="booklet_side_b">SIDE B</string>
+
+    <!-- AI Playlists -->
+    <string name="ai_public_free_badge">Free Public AI</string>
+    <string name="ai_groq_on_badge">Groq ON</string>
+    <string name="ai_draft_ready">Draft ready via %1$s (%2$d tracks). Customize it before saving.</string>
+    <string name="ai_draft_local_ready">Smart local draft ready (%1$d tracks).</string>
 </resources>

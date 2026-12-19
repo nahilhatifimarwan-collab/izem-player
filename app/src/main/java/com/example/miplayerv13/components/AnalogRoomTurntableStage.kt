@@ -109,6 +109,7 @@ import com.example.miplayerv13.ui.liquidglass.backdrop.backdrops.rememberLayerBa
 import com.example.miplayerv13.ui.liquidglass.izemRealBackdropGlass
 import com.example.miplayerv13.ui.theme.IzemTheme
 import com.example.miplayerv13.utils.IzemHaptics
+import com.example.miplayerv13.utils.izemStr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -1278,7 +1279,7 @@ fun AnalogRoomPortraitPlayer(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = trackTitle.ifBlank { "Sin reproducción" },
+                            text = trackTitle.ifBlank { izemStr(R.string.player_no_playback) },
                             color = Color(0xFFFFF8EE),
                             fontFamily = FontFamily.SansSerif,
                             fontSize = 19.sp,
@@ -1436,7 +1437,7 @@ fun AnalogRoomPortraitPlayer(
             ) {
                 GlassUtilityPillButton(
                     icon = Icons.Rounded.Lyrics,
-                    label = "Letras",
+                    label = izemStr(R.string.player_utility_lyrics),
                     active = isLyricsVisible,
                     activeColor = warmAccent,
                     onClick = {
@@ -1447,7 +1448,7 @@ fun AnalogRoomPortraitPlayer(
                 if (onCaptureSnapshot != null) {
                     GlassUtilityPillButton(
                         icon = Icons.Rounded.PhotoCamera,
-                        label = "Captura",
+                        label = izemStr(R.string.player_utility_capture),
                         active = false,
                         activeColor = warmAccent,
                         onClick = {
@@ -1459,7 +1460,7 @@ fun AnalogRoomPortraitPlayer(
                 if (onOpenCastToTv != null) {
                     GlassUtilityPillButton(
                         icon = Icons.Rounded.Cast,
-                        label = "TV",
+                        label = izemStr(R.string.player_utility_tv),
                         active = false,
                         activeColor = warmAccent,
                         onClick = {
@@ -2020,7 +2021,7 @@ private fun IzemFullScreenLyricsOverlay(
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.PhotoCamera, "Capturar letra", tint = Color(0xFFFFF6EA), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.PhotoCamera, izemStr(R.string.player_capture_lyric), tint = Color(0xFFFFF6EA), modifier = Modifier.size(18.dp))
                         }
                     }
                     Box(
@@ -2034,7 +2035,7 @@ private fun IzemFullScreenLyricsOverlay(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Close, "Cerrar letras", tint = Color(0xFFFFF6EA), modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Close, izemStr(R.string.player_close_lyrics), tint = Color(0xFFFFF6EA), modifier = Modifier.size(20.dp))
                     }
                 }
 

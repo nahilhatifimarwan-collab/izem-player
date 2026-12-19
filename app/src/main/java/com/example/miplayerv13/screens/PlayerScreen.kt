@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import coil.compose.AsyncImage
+import com.example.miplayerv13.R
 import com.example.miplayerv13.audio.DjTransitionStyle
 import com.example.miplayerv13.audio.SleepTimerMode
 import com.example.miplayerv13.components.*
@@ -69,21 +70,38 @@ import com.example.miplayerv13.ui.theme.IzemTheme
 import com.example.miplayerv13.ui.theme.LocalIzemColors
 import com.example.miplayerv13.ui.theme.buildIzemThemeColors
 import com.example.miplayerv13.utils.IzemHaptics
+import com.example.miplayerv13.utils.LocalIzemResources
+import com.example.miplayerv13.utils.createLocalizedContextAndConfig
+import com.example.miplayerv13.utils.izemStr
 import com.example.miplayerv13.viewmodel.PlayerViewModel
 import com.example.miplayerv13.viewmodel.TrackSortOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 enum class NavSection(val title: String) {
-    HOME("Inicio"),
-    ALBUMS("Álbumes"),
-    TRACKS("Canciones"),
-    YEARS("Años"),
-    ARTISTS("Artistas"),
-    FAVORITES("Favoritos"),
+    HOME("Home"),
+    ALBUMS("Albums"),
+    TRACKS("Tracks"),
+    YEARS("Years"),
+    ARTISTS("Artists"),
+    FAVORITES("Favorites"),
     PLAYLISTS("Playlists"),
-    QUEUE("Cola"),
-    SETTINGS("Ajustes")
+    QUEUE("Queue"),
+    SETTINGS("Settings")
+}
+
+@Composable
+@ReadOnlyComposable
+fun NavSection.localizedTitle(): String = when (this) {
+    NavSection.HOME -> izemStr(R.string.nav_home)
+    NavSection.ALBUMS -> izemStr(R.string.nav_albums)
+    NavSection.TRACKS -> izemStr(R.string.nav_tracks)
+    NavSection.YEARS -> izemStr(R.string.nav_years)
+    NavSection.ARTISTS -> izemStr(R.string.nav_artists)
+    NavSection.FAVORITES -> izemStr(R.string.nav_favorites)
+    NavSection.PLAYLISTS -> izemStr(R.string.nav_playlists)
+    NavSection.QUEUE -> izemStr(R.string.nav_queue)
+    NavSection.SETTINGS -> izemStr(R.string.nav_settings)
 }
 
 @Composable
@@ -391,11 +409,16 @@ fun PlayerScreen(
         drawContent()
     }
 
+    val localizedResources = remember(context, izemSettings.languageMode) {
+        createLocalizedContextAndConfig(context, izemSettings.languageMode).first.resources
+    }
+
     CompositionLocalProvider(
         LocalIzemColors provides dynamicIzemColors,
         LocalIzemAppBackdrop provides appBackdrop,
         LocalIzemGlassCapabilities provides glassCapabilities,
-        LocalIzemGlassConfig provides glassRenderConfig
+        LocalIzemGlassConfig provides glassRenderConfig,
+        LocalIzemResources provides localizedResources
     ) {
         MaterialTheme(
             colorScheme = if (effectiveIsDark) IzemDarkColorScheme else IzemLightColorScheme
@@ -1181,7 +1204,7 @@ fun PlayerScreen(
                                             .padding(horizontal = 13.dp, vertical = 6.dp)
                                     ) {
                                         Text(
-                                            text = "Tocadiscos",
+                                            text = izemStr(R.string.player_mode_turntable),
                                             color = if (showTurntableMode) Color(0xFF1A1713) else if (isFullBleedTurntable) Color(0xFFE7D3BA) else colors.textSecondary,
                                             fontFamily = FontFamily.SansSerif,
                                             fontSize = 12.sp,
@@ -1199,7 +1222,7 @@ fun PlayerScreen(
                                             .padding(horizontal = 13.dp, vertical = 6.dp)
                                     ) {
                                         Text(
-                                            text = "Portada",
+                                            text = izemStr(R.string.player_mode_cover),
                                             color = if (!showTurntableMode) Color(0xFF1A1713) else if (isFullBleedTurntable) Color(0xFFE7D3BA) else colors.textSecondary,
                                             fontFamily = FontFamily.SansSerif,
                                             fontSize = 12.sp,
@@ -1961,7 +1984,7 @@ fun PlayerScreen(
                         ) {
                             QuickToolActionRow(
                                 icon = Icons.Rounded.Lyrics,
-                                label = if (showCornerLyricsOverlay) "Ocultar letras" else "Ver letras",
+                                label = izemStr(if (showCornerLyricsOverlay) R.string.player_hide_lyrics else R.string.player_show_lyrics),
                                 sfProFont = sfProFont,
                                 active = showCornerLyricsOverlay,
                                 onClick = {
@@ -1971,7 +1994,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.Edit,
-                                label = "Editar metadatos",
+                                label = izemStr(R.string.player_edit_metadata),
                                 sfProFont = sfProFont,
                                 active = false,
                                 onClick = {
@@ -1981,7 +2004,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.PhotoCamera,
-                                label = "Capturar canción / letra",
+                                label = izemStr(R.string.player_capture_card),
                                 sfProFont = sfProFont,
                                 active = false,
                                 onClick = {
@@ -1993,7 +2016,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.AutoStories,
-                                label = "Libreto y ficha Hi-Fi",
+                                label = izemStr(R.string.player_booklet_hifi),
                                 sfProFont = sfProFont,
                                 active = false,
                                 onClick = {
@@ -2003,7 +2026,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.Cast,
-                                label = "Enviar a TV (Cast)",
+                                label = izemStr(R.string.player_cast_to_tv),
                                 sfProFont = sfProFont,
                                 active = false,
                                 onClick = {
@@ -2014,7 +2037,7 @@ fun PlayerScreen(
                             if (izemSettings.isAdvancedMode) {
                                 QuickToolActionRow(
                                     icon = Icons.Rounded.Headphones,
-                                    label = "Perfil: ${viewModel.activeSoundProfileName()}",
+                                    label = izemStr(R.string.player_profile_label, viewModel.activeSoundProfileName()),
                                     sfProFont = sfProFont,
                                     active = viewModel.autoProfileByRouteEnabled,
                                     onClick = {
@@ -2024,7 +2047,7 @@ fun PlayerScreen(
                                 )
                                 QuickToolActionRow(
                                     icon = Icons.Rounded.Tune,
-                                    label = "Ecualizador y DSP",
+                                    label = izemStr(R.string.player_eq_dsp),
                                     sfProFont = sfProFont,
                                     active = false,
                                     onClick = {
@@ -2035,7 +2058,7 @@ fun PlayerScreen(
                             }
                             QuickToolActionRow(
                                 icon = Icons.Rounded.GraphicEq,
-                                label = if (viewModel.isAutoMixEnabled) "AutoMix: Activado" else "AutoMix: Desactivado",
+                                label = izemStr(if (viewModel.isAutoMixEnabled) R.string.player_automix_on else R.string.player_automix_off),
                                 sfProFont = sfProFont,
                                 active = viewModel.isAutoMixEnabled,
                                 onClick = {
@@ -2044,7 +2067,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.Shuffle,
-                                label = if (smartShuffleEnabled) "Aleatorio activo" else "Aleatorio inteligente",
+                                label = izemStr(if (smartShuffleEnabled) R.string.player_shuffle_on else R.string.player_smart_shuffle),
                                 sfProFont = sfProFont,
                                 active = smartShuffleEnabled,
                                 onClick = {
@@ -2054,7 +2077,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.Lightbulb,
-                                label = "Luz, lluvia y vinilo",
+                                label = izemStr(R.string.player_warm_atmosphere),
                                 sfProFont = sfProFont,
                                 active = izemSettings.warmLampMode ||
                                     izemSettings.rainAmbienceEnabled ||
@@ -2068,12 +2091,12 @@ fun PlayerScreen(
                                 icon = Icons.Rounded.Bedtime,
                                 label = if (viewModel.sleepTimerState.isActive) {
                                     when (viewModel.sleepTimerState.mode) {
-                                        SleepTimerMode.END_OF_TRACK -> "Sleep: Fin pista"
-                                        SleepTimerMode.END_OF_ALBUM -> "Sleep: Fin álbum"
-                                        else -> "Sleep: ${viewModel.sleepTimerRemainingMinutes}m"
+                                        SleepTimerMode.END_OF_TRACK -> izemStr(R.string.player_sleep_end_track)
+                                        SleepTimerMode.END_OF_ALBUM -> izemStr(R.string.player_sleep_end_album)
+                                        else -> izemStr(R.string.player_sleep_minutes, viewModel.sleepTimerRemainingMinutes)
                                     }
                                 } else {
-                                    "Temporizador nocturno"
+                                    izemStr(R.string.player_sleep_timer)
                                 },
                                 sfProFont = sfProFont,
                                 active = viewModel.sleepTimerState.isActive,
@@ -2084,7 +2107,7 @@ fun PlayerScreen(
                             )
                             QuickToolActionRow(
                                 icon = Icons.Rounded.AutoAwesome,
-                                label = "Izem Wrapped",
+                                label = izemStr(R.string.player_open_wrapped),
                                 sfProFont = sfProFont,
                                 active = false,
                                 onClick = {
@@ -2133,7 +2156,7 @@ fun PlayerScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Ecualizador y Tiempo",
+                                        text = izemStr(R.string.player_eq_and_tempo),
                                         color = colors.textPrimary,
                                         fontFamily = sfProFont,
                                         fontWeight = FontWeight.Bold,
@@ -2216,7 +2239,7 @@ fun PlayerScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "Ecualizador de 5 bandas",
+                                            text = izemStr(R.string.player_eq_5_band),
                                             color = colors.textPrimary,
                                             fontFamily = sfProFont,
                                             fontSize = 13.sp,

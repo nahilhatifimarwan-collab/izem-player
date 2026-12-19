@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.miplayerv13.R
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.ui.liquidglass.ContinuousSquircle
 import com.example.miplayerv13.ui.theme.IzemTheme
+import com.example.miplayerv13.utils.izemStr
 
 private data class CastOutputDeviceItem(
     val id: Int,
@@ -95,6 +97,11 @@ fun IzemCastToTvSheet(
     val colors = IzemTheme.colors
     var refreshTick by remember { mutableIntStateOf(0) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    val msgOpeningSystem = izemStr(R.string.cast_opening_system)
+    val msgUnavailableEnv = izemStr(R.string.cast_unavailable_env)
+    val msgNoOutputPicker = izemStr(R.string.cast_no_output_picker)
+    val msgNoTrackShare = izemStr(R.string.cast_no_track_share)
+    val msgNoAppsShare = izemStr(R.string.cast_no_apps_share)
 
     val devices = remember(refreshTick) { queryOutputDevices(context) }
 
@@ -143,7 +150,7 @@ fun IzemCastToTvSheet(
                         }
                         Column {
                             Text(
-                                text = "Enviar a TV y salidas",
+                                text = izemStr(R.string.cast_title),
                                 color = colors.textPrimary,
                                 fontFamily = sfProFont,
                                 fontWeight = FontWeight.Bold,
@@ -183,11 +190,7 @@ fun IzemCastToTvSheet(
                                     Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             }.isSuccess
-                            statusMessage = if (opened) {
-                                "Abriendo pantalla inalámbrica / Cast del sistema..."
-                            } else {
-                                "Este entorno no dispone de menú Cast nativo. Usa 'Compartir pista' o conecta por HDMI/Bluetooth."
-                            }
+                            statusMessage = if (opened) msgOpeningSystem else msgUnavailableEnv
                         }
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -196,14 +199,14 @@ fun IzemCastToTvSheet(
                     Icon(Icons.Rounded.Tv, null, tint = Color(0xFF140F0A), modifier = Modifier.size(22.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Conectar a TV (Cast / Miracast)",
+                            text = izemStr(R.string.cast_connect_tv),
                             color = Color(0xFF140F0A),
                             fontFamily = sfProFont,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
                         Text(
-                            text = "Abre el selector de pantalla inalámbrica del sistema",
+                            text = izemStr(R.string.cast_connect_tv_sub),
                             color = Color(0xFF2E2218),
                             fontFamily = sfProFont,
                             fontSize = 11.5.sp
@@ -236,7 +239,7 @@ fun IzemCastToTvSheet(
                                     )
                                 }.isSuccess
                                 if (!opened) {
-                                    statusMessage = "No se pudo abrir el selector de salida de audio en este dispositivo."
+                                    statusMessage = msgNoOutputPicker
                                 }
                             }
                             .padding(horizontal = 10.dp, vertical = 10.dp),
@@ -246,7 +249,7 @@ fun IzemCastToTvSheet(
                         Icon(Icons.Rounded.SpeakerGroup, null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Salida audio",
+                            text = izemStr(R.string.cast_audio_output_btn),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 12.sp,
@@ -264,7 +267,7 @@ fun IzemCastToTvSheet(
                             .clickable {
                                 val uriStr = currentTrack?.uri
                                 if (uriStr.isNullOrBlank()) {
-                                    statusMessage = "Reproduce una pista local para enviarla a otra app de TV o DLNA."
+                                    statusMessage = msgNoTrackShare
                                 } else {
                                     val opened = runCatching {
                                         val share = Intent(Intent.ACTION_SEND).apply {
@@ -274,12 +277,12 @@ fun IzemCastToTvSheet(
                                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                         }
                                         context.startActivity(
-                                            Intent.createChooser(share, "Enviar a app de TV / DLNA")
+                                            Intent.createChooser(share, "Cast / DLNA")
                                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                         )
                                     }.isSuccess
                                     if (!opened) {
-                                        statusMessage = "No hay aplicaciones de TV o DLNA disponibles para recibir audio."
+                                        statusMessage = msgNoAppsShare
                                     }
                                 }
                             }
@@ -290,7 +293,7 @@ fun IzemCastToTvSheet(
                         Icon(Icons.Rounded.Share, null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "App TV / DLNA",
+                            text = izemStr(R.string.cast_share_dlna_btn),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 12.sp,
@@ -317,7 +320,7 @@ fun IzemCastToTvSheet(
                 HorizontalDivider(color = colors.divider)
 
                 Text(
-                    text = "Salidas detectadas (${devices.size})",
+                    text = izemStr(R.string.cast_detected_outputs, devices.size),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 12.sp,
@@ -326,7 +329,7 @@ fun IzemCastToTvSheet(
 
                 if (devices.isEmpty()) {
                     Text(
-                        text = "No se detectaron rutas de salida adicionales ahora mismo. Conecta tu TV, HDMI o Bluetooth y pulsa actualizar.",
+                        text = izemStr(R.string.cast_no_extra_outputs),
                         color = colors.textMuted,
                         fontFamily = sfProFont,
                         fontSize = 12.sp
@@ -374,7 +377,7 @@ fun IzemCastToTvSheet(
                                             .padding(horizontal = 8.dp, vertical = 3.dp)
                                     ) {
                                         Text(
-                                            text = "TV / Inal.",
+                                            text = izemStr(R.string.cast_badge_tv_wireless),
                                             color = colors.accentText,
                                             fontFamily = sfProFont,
                                             fontSize = 10.sp,

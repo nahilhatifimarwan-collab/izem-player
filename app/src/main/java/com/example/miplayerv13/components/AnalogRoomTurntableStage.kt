@@ -37,6 +37,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -100,6 +102,7 @@ import com.example.miplayerv13.R
 import com.example.miplayerv13.audio.computeCandleFlickerFactor
 import com.example.miplayerv13.audio.computeTonearmAngleDeg
 import com.example.miplayerv13.audio.computeWarmLampDimFactor
+import com.example.miplayerv13.data.RediscoverEngine
 import com.example.miplayerv13.data.rememberResolvedAlbumArt
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.screens.NavSection
@@ -1246,8 +1249,70 @@ fun AnalogRoomPortraitPlayer(
             // Espacio para el chrome superior flotante
             Spacer(modifier = Modifier.height(50.dp))
 
-            // Zona central despejada: deja respirar caballete, vela y vinilo giratorio
-            Spacer(modifier = Modifier.weight(1f))
+            // Zona central despejada con gestos táctiles (#15):
+            // Deslizar izq/der -> siguiente/anterior · Doble toque -> favorito · Pulsación larga -> libreto 3D
+            var showHeartBurst by remember { mutableStateOf(false) }
+            LaunchedEffect(showHeartBurst) {
+                if (showHeartBurst) {
+                    kotlinx.coroutines.delay(650L)
+                    showHeartBurst = false
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .pointerInput(Unit) {
+                        var totalDrag = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { totalDrag = 0f },
+                            onDragEnd = {
+                                val action = RediscoverEngine.resolveCoverSwipeAction(totalDrag, 90f)
+                                if (action == 1) {
+                                    IzemHaptics.tick(context)
+                                    onNextTrack()
+                                } else if (action == -1) {
+                                    IzemHaptics.tick(context)
+                                    onPreviousTrack()
+                                }
+                                totalDrag = 0f
+                            },
+                            onDragCancel = { totalDrag = 0f },
+                            onHorizontalDrag = { _, dragAmount ->
+                                totalDrag += dragAmount
+                            }
+                        )
+                    }
+                    .pointerInput(onInspectEaselCover) {
+                        detectTapGestures(
+                            onDoubleTap = {
+                                IzemHaptics.click(context)
+                                onToggleFavorite()
+                                showHeartBurst = true
+                            },
+                            onLongPress = {
+                                if (onInspectEaselCover != null) {
+                                    IzemHaptics.click(context)
+                                    onInspectEaselCover()
+                                }
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showHeartBurst,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(420))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Favorite,
+                        contentDescription = null,
+                        tint = Color(0xFFFF4D6D),
+                        modifier = Modifier.size(72.dp)
+                    )
+                }
+            }
 
             // Consola inferior en True Liquid Glass fundida sobre la luz cálida de la portada
             Column(

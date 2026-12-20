@@ -50,6 +50,7 @@ import com.example.miplayerv13.data.IzemUserProfile
 import com.example.miplayerv13.data.LinerNotesSource
 import com.example.miplayerv13.data.MoodPlaylistGenerator
 import com.example.miplayerv13.data.OnlineMetadataEnricher
+import com.example.miplayerv13.data.RediscoverEngine
 import com.example.miplayerv13.utils.resolveEffectiveLanguageTag
 import com.example.miplayerv13.data.PlaylistEnergyArc
 import com.example.miplayerv13.data.WrappedPeriod
@@ -1367,6 +1368,29 @@ class IzemAuditRegressionTest {
         assertEquals("id", resolveEffectiveLanguageTag("system", "in-ID"))
         assertEquals("en", resolveEffectiveLanguageTag("system", "xx-ZZ"))
         assertEquals("en", resolveEffectiveLanguageTag(null, null))
+    }
+
+    @Test
+    fun rediscoverEngine_picksForgottenGems_andResolvesSwipeGestures() {
+        val now = 100L * 86_400_000L
+        val tRecent = sampleTrack("file:///recent.flac", "Recent Hit", "Thriller")
+        val tOld = sampleTrack("file:///old.flac", "Old Gem", "Thriller")
+        val tNever = sampleTrack("file:///never.flac", "Never Played", "Off The Wall")
+        val events = listOf(
+            PlaybackHistoryEvent(trackUri = tRecent.uri, title = tRecent.title, artist = tRecent.artist, album = tRecent.album, year = "1982", durationMs = 240_000L, timestampMs = now - 86_400_000L, listenedMs = 180_000L, countsAsPlay = true),
+            PlaybackHistoryEvent(trackUri = tOld.uri, title = tOld.title, artist = tOld.artist, album = tOld.album, year = "1982", durationMs = 240_000L, timestampMs = now - 25L * 86_400_000L, listenedMs = 180_000L, countsAsPlay = true)
+        )
+        val picks = RediscoverEngine.buildRediscoverPicks(listOf(tRecent, tOld, tNever), events, now, minAgeDays = 7, limit = 10)
+        assertEquals(listOf(tNever.uri, tOld.uri), picks.map { it.uri })
+
+        val timeline = RediscoverEngine.buildRecentHistoryTimeline(listOf(tRecent, tOld, tNever), events, limit = 10)
+        assertEquals(tRecent.uri, timeline.first().track.uri)
+        assertEquals("Yesterday", RediscoverEngine.formatRelativeDayLabel(now - 86_400_000L, now, isSpanish = false))
+        assertEquals("Ayer", RediscoverEngine.formatRelativeDayLabel(now - 86_400_000L, now, isSpanish = true))
+
+        assertEquals(1, RediscoverEngine.resolveCoverSwipeAction(-140f, 90f))
+        assertEquals(-1, RediscoverEngine.resolveCoverSwipeAction(140f, 90f))
+        assertEquals(0, RediscoverEngine.resolveCoverSwipeAction(30f, 90f))
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

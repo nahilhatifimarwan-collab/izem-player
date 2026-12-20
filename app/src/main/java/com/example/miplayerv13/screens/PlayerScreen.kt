@@ -59,6 +59,8 @@ import com.example.miplayerv13.audio.SleepTimerMode
 import com.example.miplayerv13.components.*
 import com.example.miplayerv13.data.AudioTechnicalInfoExtractor
 import com.example.miplayerv13.data.rememberResolvedAlbumArt
+import com.example.miplayerv13.database.AppDatabase
+import com.example.miplayerv13.database.PlaybackHistoryEvent
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.ui.liquidglass.*
 import com.example.miplayerv13.ui.liquidglass.backdrop.backdrops.layerBackdrop
@@ -145,6 +147,9 @@ fun PlayerScreen(
     var showSleeveBookletSheet by remember { mutableStateOf(false) }
     var showAudioProfilesSheet by remember { mutableStateOf(false) }
     var showCastToTvSheet by remember { mutableStateOf(false) }
+    var showDriveMode by remember { mutableStateOf(false) }
+    var showRediscoverSheet by remember { mutableStateOf(false) }
+    var rediscoverHistoryEvents by remember { mutableStateOf<List<PlaybackHistoryEvent>>(emptyList()) }
     var showScreenshotStudioSheet by remember { mutableStateOf(false) }
     var screenshotInitialLines by remember { mutableStateOf<List<String>>(emptyList()) }
     var screenshotInitialIndex by remember { mutableIntStateOf(-1) }
@@ -271,6 +276,8 @@ fun PlayerScreen(
         showSleeveBookletSheet ||
         showAudioProfilesSheet ||
         showCastToTvSheet ||
+        showDriveMode ||
+        showRediscoverSheet ||
         showSleepTimerSheet ||
         showCozyAtmosphereSheet ||
         trackToEditMetadata != null ||
@@ -290,6 +297,8 @@ fun PlayerScreen(
             showSleeveBookletSheet -> showSleeveBookletSheet = false
             showAudioProfilesSheet -> showAudioProfilesSheet = false
             showCastToTvSheet -> showCastToTvSheet = false
+            showDriveMode -> showDriveMode = false
+            showRediscoverSheet -> showRediscoverSheet = false
             showSleepTimerSheet -> showSleepTimerSheet = false
             showCozyAtmosphereSheet -> showCozyAtmosphereSheet = false
             trackToEditMetadata != null -> trackToEditMetadata = null
@@ -2034,6 +2043,26 @@ fun PlayerScreen(
                                     showQuickToolsPanel = false
                                 }
                             )
+                            QuickToolActionRow(
+                                icon = Icons.Rounded.DirectionsCar,
+                                label = if (izemSettings.languageMode == com.example.miplayerv13.utils.IzemLanguageMode.ES) "Modo Coche" else "Drive Mode",
+                                sfProFont = sfProFont,
+                                active = showDriveMode,
+                                onClick = {
+                                    showDriveMode = true
+                                    showQuickToolsPanel = false
+                                }
+                            )
+                            QuickToolActionRow(
+                                icon = Icons.Rounded.History,
+                                label = if (izemSettings.languageMode == com.example.miplayerv13.utils.IzemLanguageMode.ES) "Historial / Redescubrir" else "History & Rediscover",
+                                sfProFont = sfProFont,
+                                active = false,
+                                onClick = {
+                                    showRediscoverSheet = true
+                                    showQuickToolsPanel = false
+                                }
+                            )
                             if (izemSettings.isAdvancedMode) {
                                 QuickToolActionRow(
                                     icon = Icons.Rounded.Headphones,
@@ -2594,6 +2623,55 @@ fun PlayerScreen(
                     accentColor = activeAccent,
                     sfProFont = sfProFont,
                     onDismiss = { showCastToTvSheet = false }
+                )
+            }
+
+            // 10h. Historial visual y "Redescubrir" (#14)
+            if (showRediscoverSheet) {
+                LaunchedEffect(Unit) {
+                    rediscoverHistoryEvents = withContext(Dispatchers.IO) {
+                        runCatching {
+                            AppDatabase.getDatabase(context).playbackHistoryDao().getRecentEvents(400)
+                        }.getOrDefault(emptyList())
+                    }
+                }
+                IzemRediscoverSheet(
+                    allTracks = allTracks,
+                    historyEvents = rediscoverHistoryEvents,
+                    accentColor = activeAccent,
+                    isSpanish = izemSettings.languageMode == com.example.miplayerv13.utils.IzemLanguageMode.ES,
+                    sfProFont = sfProFont,
+                    onPlayTrack = { track, queue ->
+                        viewModel.playTrack(track, queue)
+                    },
+                    onDismiss = { showRediscoverSheet = false }
+                )
+            }
+
+            // 10i. Modo Coche / Conducción (#13)
+            AnimatedVisibility(
+                visible = showDriveMode,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(180))
+            ) {
+                IzemDriveModeScreen(
+                    artworkModel = resolvedGlobalArt,
+                    trackTitle = viewModel.trackTitle,
+                    trackArtist = viewModel.trackArtist,
+                    isPlaying = viewModel.isPlaying,
+                    isFavorite = isFavoriteLocal,
+                    positionProvider = { viewModel.currentPosition },
+                    durationProvider = { viewModel.totalDuration },
+                    accentColor = activeAccent,
+                    isSpanish = izemSettings.languageMode == com.example.miplayerv13.utils.IzemLanguageMode.ES,
+                    onTogglePlay = { viewModel.togglePlayPause() },
+                    onPreviousTrack = { viewModel.playPrevious() },
+                    onNextTrack = triggerSmartNext,
+                    onToggleFavorite = {
+                        isFavoriteLocal = viewModel.toggleTrackFavorite(viewModel.trackTitle)
+                    },
+                    onSeekTo = { fraction -> viewModel.seekTo(fraction) },
+                    onExit = { showDriveMode = false }
                 )
             }
 

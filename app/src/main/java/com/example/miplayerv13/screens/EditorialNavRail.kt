@@ -467,28 +467,41 @@ fun EditorialNavRail(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(ContinuousSquircle(12.dp))
-                    .background(colors.surfaceSubtle.copy(alpha = 0.55f))
+                    .heightIn(min = 48.dp)
+                    .clip(ContinuousSquircle(16.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (colors.isDark) 0.18f else 0.72f),
+                                colors.surfaceSubtle.copy(alpha = 0.65f)
+                            )
+                        )
+                    )
+                    .border(
+                        0.9.dp,
+                        Color.White.copy(alpha = if (colors.isDark) 0.30f else 0.65f),
+                        ContinuousSquircle(16.dp)
+                    )
                     .clickable {
                         IzemHaptics.click(context)
                         onOpenSearch()
                     }
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = "Buscar",
                     tint = colors.textPrimary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "Buscar",
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -724,9 +737,21 @@ fun IzemSecondaryDrawerSheet(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .clip(ContinuousSquircle(14.dp))
-                        .background(colors.surfaceElevated)
+                        .heightIn(min = 52.dp)
+                        .clip(ContinuousSquircle(16.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (colors.isDark) 0.18f else 0.72f),
+                                    colors.surfaceElevated.copy(alpha = 0.85f)
+                                )
+                            )
+                        )
+                        .border(
+                            0.9.dp,
+                            Color.White.copy(alpha = if (colors.isDark) 0.30f else 0.65f),
+                            ContinuousSquircle(16.dp)
+                        )
                         .clickable {
                             IzemHaptics.tick(context)
                             onDismiss()
@@ -736,8 +761,8 @@ fun IzemSecondaryDrawerSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.Search, null, tint = colors.accentText, modifier = Modifier.size(19.dp))
-                    Text("Buscar", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.Rounded.Search, null, tint = colors.accentText, modifier = Modifier.size(22.dp))
+                    Text("Buscar", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 Row(

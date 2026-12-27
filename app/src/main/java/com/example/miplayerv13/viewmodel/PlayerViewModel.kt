@@ -533,6 +533,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             runCatching {
                 syncFromPlayer(resolveLiveStatePlayer())
             }
+        } else {
+            savePlaybackSnapshot(force = true)
+        }
+    }
+
+    /**
+     * Carga instantánea al abrir la app: si Room ya tiene pistas cacheadas no fuerza
+     * un reescaneo lento en cada inicio; solo escanea cuando la biblioteca está vacía o se fuerza.
+     */
+    fun ensureLibraryLoadedOnLaunch(forceRescan: Boolean = false) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val cachedCount = runCatching { trackDao.getAllTracks().size }.getOrDefault(0)
+            if (shouldTriggerLaunchLibraryScan(cachedCount, forceRescan)) {
+                withContext(Dispatchers.Main) {
+                    purgeJunkAndRescan()
+                }
+            } else {
+                loadTracks(autoScanIfEmpty = false)
+            }
         }
     }
 
@@ -2118,6 +2137,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (lastUri.isNullOrBlank()) return
         val savedPos = prefs.getLong("last_position_ms", 0L).coerceAtLeast(0L)
         val savedQueueRaw = prefs.getString("last_queue_uris", "").orEmpty()
+        val savedManualUpNext = prefs.getInt("last_manual_up_next_count", 0).coerceAtLeast(0)
+        val savedRepeatOne = prefs.getBoolean("last_repeat_one", false)
 
         viewModelScope.launch(Dispatchers.IO) {
             val all = trackDao.getAllTracks()
@@ -2129,14 +2150,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
             val targetTrack = byUri[lastUri] ?: return@launch
             val targetIdx = restoredQueue.indexOfFirst { it.uri == targetTrack.uri }.coerceAtLeast(0)
+            val maxUpcoming = (restoredQueue.size - targetIdx - 1).coerceAtLeast(0)
 
             withContext(Dispatchers.Main) {
                 isRestoringPersistedState = true
                 currentQueue = restoredQueue
+                manualUpNextCount = savedManualUpNext.coerceAtMost(maxUpcoming)
+                isRepeatOne = savedRepeatOne
                 updateCurrentTrackMetadata(targetTrack, targetIdx)
                 val windowed = buildWindowedMediaQueue(restoredQueue, targetIdx)
                 try {
                     player.setMediaItems(windowed.first, windowed.second, savedPos)
+                    player.repeatMode = if (savedRepeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
                     player.prepare()
                     // Restore strictly in paused state (never auto-play on app cold launch!)
                     isPlaying = false
@@ -2157,6 +2182,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             .putString("last_track_uri", uri)
             .putLong("last_position_ms", pos)
             .putString("last_queue_uris", queueJoined)
+            .putInt("last_manual_up_next_count", manualUpNextCount.coerceAtLeast(0))
+            .putBoolean("last_repeat_one", isRepeatOne)
             .apply()
     }
 
@@ -4759,3 +4786,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 }
+
+/**
+ * Pure JVM helper for startup library policy:
+ * skips expensive storage rescans when Room already holds cached tracks.
+ */
+internal fun shouldTriggerLaunchLibraryScan(
+    cachedTrackCount: Int,
+    forceRescanRequested: Boolean = false
+): Boolean = forceRescanRequested || cachedTrackCount <= 0

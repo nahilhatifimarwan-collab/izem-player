@@ -2743,6 +2743,52 @@ private fun QuickToolActionRow(
  * Clean Instant Search Overlay covering songs, albums, artists, playlists, and years without cluttering
  * every navigation destination with a fixed top form box.
  */
+internal enum class SearchCategoryFilter(val label: String) {
+    ALL("Todo"),
+    TRACKS("Canciones"),
+    ALBUMS("Álbumes"),
+    ARTISTS("Artistas"),
+    PLAYLISTS("Playlists"),
+    YEARS("Años")
+}
+
+/**
+ * Pure JVM search ranking: exact title > title prefix > title contains > artist/album/year match.
+ */
+internal fun rankSearchTracks(
+    query: String,
+    tracks: List<TrackEntity>,
+    limit: Int = 30
+): List<TrackEntity> {
+    val q = query.trim().lowercase()
+    if (q.isEmpty()) return emptyList()
+    return tracks.mapNotNull { track ->
+        val tLow = track.title.lowercase()
+        val aLow = track.artist.lowercase()
+        val albLow = track.album.lowercase()
+        val yrLow = track.year.lowercase()
+        val score = when {
+            tLow == q -> 0
+            tLow.startsWith(q) -> 1
+            tLow.contains(q) -> 2
+            aLow.startsWith(q) || aLow.contains(q) -> 3
+            albLow.contains(q) -> 4
+            yrLow.contains(q) -> 5
+            else -> return@mapNotNull null
+        }
+        score to track
+    }
+        .sortedWith(compareBy({ it.first }, { it.second.title.lowercase() }))
+        .take(limit)
+        .map { it.second }
+}
+
+private fun formatSearchDuration(durationMs: Long): String {
+    if (durationMs <= 0L) return ""
+    val totalSec = durationMs / 1000L
+    return String.format(java.util.Locale.US, "%d:%02d", totalSec / 60L, totalSec % 60L)
+}
+
 @Composable
 private fun IzemGlobalSearchOverlay(
     query: String,
@@ -2759,32 +2805,27 @@ private fun IzemGlobalSearchOverlay(
 ) {
     val colors = IzemTheme.colors
     val q = query.trim()
+    var activeFilter by remember { mutableStateOf(SearchCategoryFilter.ALL) }
 
     val matchingTracks = remember(q, allTracks) {
-        if (q.isEmpty()) emptyList()
-        else allTracks.filter {
-            it.title.contains(q, ignoreCase = true) ||
-                it.artist.contains(q, ignoreCase = true) ||
-                it.album.contains(q, ignoreCase = true) ||
-                it.year.contains(q, ignoreCase = true)
-        }.take(25)
+        rankSearchTracks(q, allTracks, limit = 30)
     }
 
     val matchingAlbums = remember(q, allTracks) {
         if (q.isEmpty()) emptyList()
         else allTracks.mapNotNull { it.album.takeIf { a -> a.isNotBlank() && a.contains(q, ignoreCase = true) } }
-            .distinct().take(6)
+            .distinct().sortedBy { it.lowercase() }.take(8)
     }
 
     val matchingArtists = remember(q, allTracks) {
         if (q.isEmpty()) emptyList()
         else allTracks.mapNotNull { it.artist.takeIf { a -> a.isNotBlank() && a.contains(q, ignoreCase = true) } }
-            .distinct().take(6)
+            .distinct().sortedBy { it.lowercase() }.take(8)
     }
 
     val matchingPlaylists = remember(q, playlistNames) {
         if (q.isEmpty()) emptyList()
-        else playlistNames.filter { it.contains(q, ignoreCase = true) }
+        else playlistNames.filter { it.contains(q, ignoreCase = true) }.sortedBy { it.lowercase() }
     }
 
     val matchingYears = remember(q, allTracks) {
@@ -2793,10 +2834,30 @@ private fun IzemGlobalSearchOverlay(
             .distinct().sortedDescending().take(6)
     }
 
+    val quickSuggestions = remember(allTracks) {
+        val topArtists = allTracks.mapNotNull { it.artist.takeIf { a -> a.isNotBlank() && a != "Artista desconocido" } }
+            .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(4).map { it.key }
+        val topAlbums = allTracks.mapNotNull { it.album.takeIf { a -> a.isNotBlank() && a != "Álbum local" } }
+            .distinct().take(4)
+        (topArtists + topAlbums).distinct().take(8)
+    }
+
     val artistCoverLookup = remember(allTracks) {
         allTracks.filter { it.artist.isNotBlank() && it.albumArtPath != null }
             .associate { it.artist to it.albumArtPath }
     }
+
+    val albumCoverLookup = remember(allTracks) {
+        allTracks.filter { it.album.isNotBlank() && it.albumArtPath != null }
+            .associate { it.album to it.albumArtPath }
+    }
+
+    val showTracks = (activeFilter == SearchCategoryFilter.ALL || activeFilter == SearchCategoryFilter.TRACKS) && matchingTracks.isNotEmpty()
+    val showAlbums = (activeFilter == SearchCategoryFilter.ALL || activeFilter == SearchCategoryFilter.ALBUMS) && matchingAlbums.isNotEmpty()
+    val showArtists = (activeFilter == SearchCategoryFilter.ALL || activeFilter == SearchCategoryFilter.ARTISTS) && matchingArtists.isNotEmpty()
+    val showPlaylists = (activeFilter == SearchCategoryFilter.ALL || activeFilter == SearchCategoryFilter.PLAYLISTS) && matchingPlaylists.isNotEmpty()
+    val showYears = (activeFilter == SearchCategoryFilter.ALL || activeFilter == SearchCategoryFilter.YEARS) && matchingYears.isNotEmpty()
+    val anyVisibleResult = showTracks || showAlbums || showArtists || showPlaylists || showYears
 
     Box(
         modifier = Modifier
@@ -2814,6 +2875,8 @@ private fun IzemGlobalSearchOverlay(
                 .fillMaxSize()
                 .padding(horizontal = 18.dp, vertical = 12.dp)
         ) {
+            // Barra de búsqueda Liquid Glass con lupa grande
+            val searchGlassShape = ContinuousSquircle(20.dp)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2822,9 +2885,16 @@ private fun IzemGlobalSearchOverlay(
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = { Text("Buscar canción, álbum, artista o año...", color = colors.textMuted, fontSize = 13.5.sp) },
+                    placeholder = { Text("Buscar canción, álbum, artista o año...", color = colors.textMuted, fontSize = 14.sp) },
                     singleLine = true,
-                    leadingIcon = { Icon(Icons.Rounded.Search, null, tint = colors.textSecondary) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = colors.accentText,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { onQueryChange("") }) {
@@ -2832,39 +2902,137 @@ private fun IzemGlobalSearchOverlay(
                             }
                         }
                     },
-                    shape = ContinuousSquircle(16.dp),
+                    shape = searchGlassShape,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = colors.textPrimary,
                         unfocusedTextColor = colors.textPrimary,
-                        focusedContainerColor = colors.surface,
-                        unfocusedContainerColor = colors.surface,
-                        focusedBorderColor = colors.oakMid,
-                        unfocusedBorderColor = colors.divider
+                        focusedContainerColor = colors.surface.copy(alpha = 0.85f),
+                        unfocusedContainerColor = colors.surface.copy(alpha = 0.72f),
+                        focusedBorderColor = Color.White.copy(alpha = if (colors.isDark) 0.42f else 0.80f),
+                        unfocusedBorderColor = Color.White.copy(alpha = if (colors.isDark) 0.20f else 0.55f)
                     ),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .shadow(10.dp, searchGlassShape, spotColor = Color.Black.copy(alpha = 0.20f))
                 )
 
                 Text(
                     text = "Cerrar",
                     color = colors.accentText,
                     fontFamily = sfProFont,
-                    fontSize = 14.sp,
+                    fontSize = 14.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
+                        .clip(ContinuousSquircle(12.dp))
                         .clickable { onClose() }
-                        .padding(horizontal = 6.dp, vertical = 10.dp)
+                        .padding(horizontal = 8.dp, vertical = 12.dp)
                 )
+            }
+
+            // Pestañas de categoría ordenadas para evitar mezclar resultados
+            if (q.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 8.dp)
+                ) {
+                    val chips = listOf(
+                        SearchCategoryFilter.ALL to (matchingTracks.size + matchingAlbums.size + matchingArtists.size + matchingPlaylists.size + matchingYears.size),
+                        SearchCategoryFilter.TRACKS to matchingTracks.size,
+                        SearchCategoryFilter.ALBUMS to matchingAlbums.size,
+                        SearchCategoryFilter.ARTISTS to matchingArtists.size,
+                        SearchCategoryFilter.PLAYLISTS to matchingPlaylists.size,
+                        SearchCategoryFilter.YEARS to matchingYears.size
+                    )
+                    items(chips) { (filter, count) ->
+                        val selected = activeFilter == filter
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(
+                                    if (selected) colors.oakLight
+                                    else colors.surface.copy(alpha = 0.78f)
+                                )
+                                .border(
+                                    0.75.dp,
+                                    if (selected) colors.oakLight else colors.divider,
+                                    CircleShape
+                                )
+                                .clickable { activeFilter = filter }
+                                .padding(horizontal = 13.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                text = filter.label,
+                                color = if (selected) Color(0xFF1A1713) else colors.textPrimary,
+                                fontFamily = sfProFont,
+                                fontSize = 12.5.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            )
+                            Text(
+                                text = "$count",
+                                color = if (selected) Color(0xFF1A1713).copy(alpha = 0.72f) else colors.textMuted,
+                                fontFamily = sfProFont,
+                                fontSize = 11.5.sp,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
+                        }
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
             if (q.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = "Busca instantáneamente en toda tu biblioteca local",
+                        color = colors.textSecondary,
+                        fontFamily = sfProFont,
+                        fontSize = 13.5.sp
+                    )
+                    if (quickSuggestions.isNotEmpty()) {
+                        Text(
+                            text = "Sugerencias rápidas",
+                            color = colors.textPrimary,
+                            fontFamily = sfProFont,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(quickSuggestions) { term ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(colors.surface)
+                                        .border(0.75.dp, colors.divider, CircleShape)
+                                        .clickable { onQueryChange(term) }
+                                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                                ) {
+                                    Text(
+                                        text = term,
+                                        color = colors.textPrimary,
+                                        fontFamily = sfProFont,
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (!anyVisibleResult) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Busca instantáneamente en toda tu biblioteca local",
+                        text = "Sin resultados en ${activeFilter.label.lowercase()} para \"$q\"",
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 14.sp,
@@ -2873,132 +3041,181 @@ private fun IzemGlobalSearchOverlay(
                 }
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                     contentPadding = PaddingValues(bottom = 32.dp)
                 ) {
-                    if (matchingAlbums.isNotEmpty()) {
-                        item {
-                            Text("Álbumes", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                        items(matchingAlbums) { album ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(ContinuousSquircle(10.dp))
-                                    .clickable { onSelectAlbum(album) }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    if (showTracks) {
+                        item(key = "srch_group_tracks") {
+                            SearchGroupCard(
+                                title = "Canciones",
+                                count = matchingTracks.size,
+                                sfProFont = sfProFont
                             ) {
-                                Icon(Icons.Rounded.Album, null, tint = colors.oakGrain, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(album, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-
-                    if (matchingArtists.isNotEmpty()) {
-                        item {
-                            Text("Artistas", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                        }
-                        items(matchingArtists) { artist ->
-                            val artUrl = artistCoverLookup[artist]
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(ContinuousSquircle(10.dp))
-                                    .clickable { onSelectArtist(artist) }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(colors.surfaceElevated),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (artUrl != null) {
-                                        AsyncImage(model = artUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    } else {
-                                        Icon(Icons.Rounded.Person, null, tint = colors.oakGrain, modifier = Modifier.size(18.dp))
+                                matchingTracks.forEachIndexed { idx, track ->
+                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 52.dp))
+                                    val durText = formatSearchDuration(track.durationMs)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelectTrack(track) }
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(ContinuousSquircle(9.dp))
+                                                .background(colors.surfaceElevated),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (track.albumArtPath != null) {
+                                                AsyncImage(model = track.albumArtPath, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                            } else {
+                                                Icon(Icons.Rounded.MusicNote, null, tint = colors.oakGrain, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(track.title, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${track.artist} · ${track.album}", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        if (durText.isNotEmpty()) {
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = durText,
+                                                color = colors.textMuted,
+                                                fontFamily = sfProFont,
+                                                fontSize = 12.sp,
+                                                style = TextStyle(fontFeatureSettings = "tnum")
+                                            )
+                                        }
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(artist, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
 
-                    if (matchingYears.isNotEmpty()) {
-                        item {
-                            Text("Años", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                        }
-                        items(matchingYears) { yr ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(ContinuousSquircle(10.dp))
-                                    .clickable { onSelectYear(yr) }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                    if (showAlbums) {
+                        item(key = "srch_group_albums") {
+                            SearchGroupCard(
+                                title = "Álbumes",
+                                count = matchingAlbums.size,
+                                sfProFont = sfProFont
                             ) {
-                                Icon(Icons.Rounded.CalendarMonth, null, tint = colors.oakGrain, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(yr, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-
-                    if (matchingPlaylists.isNotEmpty()) {
-                        item {
-                            Text("Playlists", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                        }
-                        items(matchingPlaylists) { pl ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(ContinuousSquircle(10.dp))
-                                    .clickable { onSelectPlaylist(pl) }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.LibraryMusic, null, tint = colors.oakGrain, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(pl, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                    }
-
-                    if (matchingTracks.isNotEmpty()) {
-                        item {
-                            Text("Canciones", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                        }
-                        itemsIndexed(matchingTracks, key = { idx, track -> "srch_${idx}_${track.uri}" }) { _, track ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(ContinuousSquircle(10.dp))
-                                    .clickable { onSelectTrack(track) }
-                                    .padding(vertical = 8.dp, horizontal = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(ContinuousSquircle(8.dp))
-                                        .background(colors.surfaceElevated),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (track.albumArtPath != null) {
-                                        AsyncImage(model = track.albumArtPath, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                                    } else {
-                                        Icon(Icons.Rounded.MusicNote, null, tint = colors.oakGrain, modifier = Modifier.size(18.dp))
+                                matchingAlbums.forEachIndexed { idx, album ->
+                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 52.dp))
+                                    val artUrl = albumCoverLookup[album]
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelectAlbum(album) }
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(38.dp)
+                                                .clip(ContinuousSquircle(8.dp))
+                                                .background(colors.surfaceElevated),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (artUrl != null) {
+                                                AsyncImage(model = artUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                            } else {
+                                                Icon(Icons.Rounded.Album, null, tint = colors.oakGrain, modifier = Modifier.size(20.dp))
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(album, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(track.title, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${track.artist} · ${track.album}", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+
+                    if (showArtists) {
+                        item(key = "srch_group_artists") {
+                            SearchGroupCard(
+                                title = "Artistas",
+                                count = matchingArtists.size,
+                                sfProFont = sfProFont
+                            ) {
+                                matchingArtists.forEachIndexed { idx, artist ->
+                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 52.dp))
+                                    val artUrl = artistCoverLookup[artist]
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelectArtist(artist) }
+                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.surfaceElevated),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (artUrl != null) {
+                                                AsyncImage(model = artUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                            } else {
+                                                Icon(Icons.Rounded.Person, null, tint = colors.oakGrain, modifier = Modifier.size(18.dp))
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(artist, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (showPlaylists) {
+                        item(key = "srch_group_playlists") {
+                            SearchGroupCard(
+                                title = "Playlists",
+                                count = matchingPlaylists.size,
+                                sfProFont = sfProFont
+                            ) {
+                                matchingPlaylists.forEachIndexed { idx, pl ->
+                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 46.dp))
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelectPlaylist(pl) }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.LibraryMusic, null, tint = colors.oakGrain, modifier = Modifier.size(20.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(pl, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (showYears) {
+                        item(key = "srch_group_years") {
+                            SearchGroupCard(
+                                title = "Años",
+                                count = matchingYears.size,
+                                sfProFont = sfProFont
+                            ) {
+                                matchingYears.forEachIndexed { idx, yr ->
+                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 46.dp))
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onSelectYear(yr) }
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(Icons.Rounded.CalendarMonth, null, tint = colors.oakGrain, modifier = Modifier.size(20.dp))
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(yr, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                                    }
                                 }
                             }
                         }
@@ -3006,6 +3223,48 @@ private fun IzemGlobalSearchOverlay(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SearchGroupCard(
+    title: String,
+    count: Int,
+    sfProFont: FontFamily,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = IzemTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = title,
+                color = colors.textSecondary,
+                fontFamily = sfProFont,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "$count",
+                color = colors.textMuted,
+                fontFamily = sfProFont,
+                fontSize = 11.5.sp,
+                style = TextStyle(fontFeatureSettings = "tnum")
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(ContinuousSquircle(18.dp))
+                .background(colors.surface)
+                .border(0.75.dp, colors.divider, ContinuousSquircle(18.dp)),
+            content = content
+        )
     }
 }
 

@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
         val audioGranted = permissions[audioPerm] == true ||
             ContextCompat.checkSelfPermission(this, audioPerm) == PackageManager.PERMISSION_GRANTED
         if (audioGranted) {
-            viewModel.purgeJunkAndRescan()
+            viewModel.ensureLibraryLoadedOnLaunch()
         }
     }
 
@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity() {
         }
 
         if (hasAudio) {
-            viewModel.purgeJunkAndRescan()
+            viewModel.ensureLibraryLoadedOnLaunch()
         }
         if (missingPermissions.isNotEmpty()) {
             storagePermissionLauncher.launch(missingPermissions.toTypedArray())

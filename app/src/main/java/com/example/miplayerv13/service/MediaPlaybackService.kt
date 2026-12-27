@@ -1,10 +1,16 @@
 package com.example.miplayerv13.service
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.net.Uri
+import android.os.Bundle
 import android.os.Parcel
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
@@ -29,8 +35,11 @@ import com.google.common.util.concurrent.ListenableFuture
 import java.util.IdentityHashMap
 import kotlin.math.roundToInt
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.example.miplayerv13.audio.DjMixCurve
 import com.example.miplayerv13.audio.DjMixVisualState
 import com.example.miplayerv13.audio.DjTrackAnalysis
@@ -175,10 +184,73 @@ class MediaPlaybackService : MediaSessionService() {
         _audioSessionId.value = activeDeck.audioSessionId
         publishPlaybackSnapshot(activeDeck)
         val safeBitmapLoader = createSafeMediaSessionBitmapLoader()
+        val favCommand = SessionCommand(ACTION_SESSION_TOGGLE_FAVORITE, Bundle.EMPTY)
+        val favButton = CommandButton.Builder()
+            .setDisplayName("Favorito")
+            .setIconResId(android.R.drawable.btn_star_big_on)
+            .setSessionCommand(favCommand)
+            .build()
+        val sessionCallback = object : MediaSession.Callback {
+            override fun onConnect(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo
+            ): MediaSession.ConnectionResult {
+                val base = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                val sessionCommands = base.buildUpon().add(favCommand).build()
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(sessionCommands)
+                    .build()
+            }
+
+            override fun onCustomCommand(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                customCommand: SessionCommand,
+                args: Bundle
+            ): ListenableFuture<SessionResult> {
+                if (customCommand.customAction == ACTION_SESSION_TOGGLE_FAVORITE) {
+                    runCatching {
+                        sendBroadcast(
+                            Intent(IzemWidgetHelper.ACTION_TOGGLE_FAVORITE).setPackage(packageName)
+                        )
+                    }
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                return super.onCustomCommand(session, controller, customCommand, args)
+            }
+        }
         mediaSession = MediaSession.Builder(this, wrapPlayerForMediaSession(activeDeck))
             .setBitmapLoader(safeBitmapLoader)
+            .setCallback(sessionCallback)
             .build()
+        mediaSession?.setCustomLayout(listOf(favButton))
+
+        runCatching {
+            ContextCompat.registerReceiver(
+                this,
+                becomingNoisyReceiver,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            noisyReceiverRegistered = true
+        }
     }
+
+    private val becomingNoisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                transitionEpoch.incrementAndGet()
+                runCatching { standbyDeck?.pause() }
+                runCatching { activeDeck.pause() }
+                DjVisualFeed.clear()
+                publishPlaybackSnapshot(activeDeck)
+            }
+        }
+    }
+
+    private var noisyReceiverRegistered: Boolean = false
+
+    private val ACTION_SESSION_TOGGLE_FAVORITE = "com.example.miplayerv13.TOGGLE_FAVORITE"
 
     private fun wrapPlayerForMediaSession(delegate: ExoPlayer): Player =
         MediaSessionSafePlayer(delegate)
@@ -674,6 +746,10 @@ class MediaPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        if (noisyReceiverRegistered) {
+            runCatching { unregisterReceiver(becomingNoisyReceiver) }
+            noisyReceiverRegistered = false
+        }
         if (instance === this) {
             instance = null
         }

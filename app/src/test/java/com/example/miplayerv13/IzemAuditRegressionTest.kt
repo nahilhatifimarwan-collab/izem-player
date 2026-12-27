@@ -62,6 +62,7 @@ import com.example.miplayerv13.data.normalizeUserHandle
 import com.example.miplayerv13.database.PlaybackHistoryEvent
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.screens.buildAlbumShelfRows
+import com.example.miplayerv13.screens.rankSearchTracks
 import com.example.miplayerv13.service.SanitizingPlayerListener
 import com.example.miplayerv13.viewmodel.IzemQueueMutator
 import com.example.miplayerv13.viewmodel.OPTIMISTIC_PLAY_GRACE_MS
@@ -69,6 +70,7 @@ import com.example.miplayerv13.viewmodel.inferArtistAndTitleFromStem
 import com.example.miplayerv13.viewmodel.resolveEffectivePlayingState
 import com.example.miplayerv13.viewmodel.sanitizePlaylistEntryTitle
 import com.example.miplayerv13.viewmodel.shouldPollPlaybackProgress
+import com.example.miplayerv13.viewmodel.shouldTriggerLaunchLibraryScan
 import com.example.miplayerv13.widgets.IzemWidgetHelper
 import java.lang.reflect.Proxy
 import kotlin.math.PI
@@ -1609,6 +1611,50 @@ class IzemAuditRegressionTest {
         val portrait = computeLandscapeRoomSubjectRect(412f, 915f)
         assertTrue(portrait.width >= 412f - 0.5f)
         assertTrue(portrait.height >= 915f - 0.5f)
+    }
+
+    @Test
+    fun launchLibraryScanPolicy_skipsRescanWhenRoomHasCachedTracks_rescansWhenEmptyOrForced() {
+        assertTrue(shouldTriggerLaunchLibraryScan(cachedTrackCount = 0, forceRescanRequested = false))
+        assertFalse(shouldTriggerLaunchLibraryScan(cachedTrackCount = 12, forceRescanRequested = false))
+        assertTrue(shouldTriggerLaunchLibraryScan(cachedTrackCount = 12, forceRescanRequested = true))
+    }
+
+    @Test
+    fun globalSearchRanking_prioritizesExactAndPrefixTitleMatchesOverAlbumOrArtist() {
+        val tracks = listOf(
+            sampleTrack("u1", "Thriller", "Billie Tribute"),
+            sampleTrack("u2", "Song For Billie", "Pop Hits"),
+            sampleTrack("u3", "Billie Jean (Live)", "Live"),
+            sampleTrack("u4", "Billie", "Single")
+        )
+        val ranked = rankSearchTracks("billie", tracks, limit = 3)
+        assertEquals(3, ranked.size)
+        assertEquals(listOf("u4", "u3", "u2"), ranked.map { it.uri })
+    }
+
+    @Test
+    fun releaseBuildConfigAndProguardRules_enableR8AndKeepCriticalClasses() {
+        val gradleFile = listOf(
+            File("build.gradle.kts"),
+            File("app/build.gradle.kts")
+        ).firstOrNull { it.exists() }
+        assertNotNull("app/build.gradle.kts should exist", gradleFile)
+        val gradleText = gradleFile!!.readText()
+        assertTrue(gradleText.contains("isMinifyEnabled = true"))
+        assertTrue(gradleText.contains("isShrinkResources = true"))
+        assertTrue(gradleText.contains("proguard-rules.pro"))
+
+        val proguardFile = listOf(
+            File("proguard-rules.pro"),
+            File("app/proguard-rules.pro")
+        ).firstOrNull { it.exists() }
+        assertNotNull("app/proguard-rules.pro should exist", proguardFile)
+        val proguardText = proguardFile!!.readText()
+        assertTrue(proguardText.contains("com.example.miplayerv13.database."))
+        assertTrue(proguardText.contains("androidx.media3."))
+        assertTrue(proguardText.contains("com.example.miplayerv13.widgets."))
+        assertTrue(proguardText.contains("AccessibilitySafeComposeHost"))
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

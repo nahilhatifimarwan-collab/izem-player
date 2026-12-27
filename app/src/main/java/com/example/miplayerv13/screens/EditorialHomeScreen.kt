@@ -164,14 +164,49 @@ fun EditorialHomeScreen(
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HomeUtilityIcon(
-                        icon = Icons.Rounded.Search,
-                        contentDescription = "Buscar",
-                        onClick = onOpenSearch
-                    )
+                    // Botón de lupa prominente con acabado Liquid Glass
+                    val glassShape = ContinuousSquircle(18.dp)
+                    Row(
+                        modifier = Modifier
+                            .height(46.dp)
+                            .shadow(10.dp, glassShape, spotColor = activeAccent.copy(alpha = 0.28f))
+                            .clip(glassShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = if (colors.isDark) 0.22f else 0.78f),
+                                        colors.surfaceElevated.copy(alpha = if (colors.isDark) 0.68f else 0.88f)
+                                    )
+                                )
+                            )
+                            .border(
+                                1.dp,
+                                Color.White.copy(alpha = if (colors.isDark) 0.34f else 0.72f),
+                                glassShape
+                            )
+                            .clickable(onClick = onOpenSearch)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = "Buscar",
+                            tint = colors.textPrimary,
+                            modifier = Modifier.size(23.dp)
+                        )
+                        Text(
+                            text = "Buscar",
+                            color = colors.textPrimary,
+                            fontFamily = sfProFont,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
                     HomeUtilityIcon(
                         icon = if (colors.isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                         contentDescription = "Cambiar tema",

@@ -138,6 +138,7 @@ fun EditorialSettingsScreen(
     onSelectMusicRootPath: (String) -> Unit = {},
     onBuildBackupPreview: suspend (BackupCategorySelection) -> BackupPreviewStats = { BackupPreviewStats() },
     onExportBackup: suspend (Uri, BackupCategorySelection) -> Boolean = { _, _ -> false },
+    onExportBitChordBackup: suspend (Uri, BackupCategorySelection) -> Boolean = { _, _ -> false },
     onValidateBackup: suspend (Uri) -> BackupValidationResult = { BackupValidationResult.Invalid("No disponible") },
     onApplyBackupImport: suspend (ParsedBackupSummary, BackupImportStrategy) -> Boolean = { _, _ -> false },
     activeAccent: Color,
@@ -206,6 +207,21 @@ fun EditorialSettingsScreen(
                     "Copia de seguridad guardada correctamente (solo metadatos y ajustes)."
                 } else {
                     "No se pudo escribir el archivo de respaldo en esa ubicación."
+                }
+            }
+        }
+    }
+
+    val exportBitChordLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val ok = onExportBitChordBackup(uri, backupSelection)
+                backupStatusMsg = if (ok) {
+                    "Copia compatible con BitChord guardada correctamente."
+                } else {
+                    "No se pudo escribir el archivo compatible con BitChord."
                 }
             }
         }
@@ -1524,9 +1540,9 @@ fun EditorialSettingsScreen(
                 item(key = "bkp_notice") {
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Copia manual local en JSON", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                            Text("Copia manual local en JSON (IZEM & BitChord)", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
                             Text(
-                                "Tus archivos MP3/FLAC/WAV no se duplican ni empaquetan: se exportan exclusivamente metadatos, historial, playlists y ajustes de Izem.",
+                                "Tus archivos MP3/FLAC/WAV no se duplican ni empaquetan: se exportan metadatos, historial, playlists y ajustes. Compatible para importar copias de BitChord y exportar en ambos formatos.",
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.sp
@@ -1597,10 +1613,22 @@ fun EditorialSettingsScreen(
                         )
                         SettingsInsetDivider()
                         SettingsActionRow(
+                            icon = Icons.Rounded.UploadFile,
+                            iconBg = Color(0xFF6B46C1),
+                            title = "Exportar en formato BitChord (.json)",
+                            subtitle = "Estructura estándar de BitChord (playlists, favoritos, historial y ajustes)",
+                            onClick = {
+                                val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                                exportBitChordLauncher.launch("bitchord_compatible_izem_$stamp.json")
+                            },
+                            sfProFont = sfProFont
+                        )
+                        SettingsInsetDivider()
+                        SettingsActionRow(
                             icon = Icons.Rounded.Download,
                             iconBg = Color(0xFF2B6CB0),
                             title = "Importar y validar copia existente",
-                            subtitle = "Comprueba integridad y elige combinar o restaurar antes de modificar datos",
+                            subtitle = "Detecta automáticamente copias de IZEM o BitChord (.json) antes de aplicar cambios",
                             onClick = {
                                 importBackupLauncher.launch(arrayOf("application/json", "text/*"))
                             },
@@ -1898,7 +1926,12 @@ fun EditorialSettingsScreen(
             containerColor = colors.surface,
             shape = ContinuousSquircle(24.dp),
             title = {
-                Text("Restaurar copia válida (v${summary.schemaVersion})", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                val titleText = if (summary.sourceApp.equals("BitChord", ignoreCase = true)) {
+                    "Importar copia de BitChord"
+                } else {
+                    "Restaurar copia válida (v${summary.schemaVersion})"
+                }
+                Text(titleText, color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

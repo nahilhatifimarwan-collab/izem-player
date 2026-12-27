@@ -43,7 +43,8 @@ data class ParsedBackupSummary(
     val dspSettings: Map<String, Any>,
     val playlistDescriptionsMap: Map<String, String> = emptyMap(),
     val playlistTagsMap: Map<String, String> = emptyMap(),
-    val userProfile: IzemUserProfile? = null
+    val userProfile: IzemUserProfile? = null,
+    val sourceApp: String = "IZEM"
 )
 
 sealed class BackupValidationResult {
@@ -103,6 +104,7 @@ object IzemBackupManager {
     ): String {
         val root = linkedMapOf<String, Any?>(
             "app" to APP_MAGIC,
+            "compatibleWith" to "BitChord",
             "schemaVersion" to CURRENT_SCHEMA_VERSION,
             "exportedAtMs" to nowMs,
             "includesAudioFiles" to false
@@ -173,6 +175,178 @@ object IzemBackupManager {
         return encodeJsonValue(root, indent = 0)
     }
 
+    /**
+     * Exporta una copia compatible con BitChord (.json) preservando playlists,
+     * favoritos, historial de escucha, metadatos de pistas y ajustes seguros (sin claves secretas).
+     */
+    fun exportToBitChordJsonString(
+        tracks: List<TrackEntity>,
+        historyEvents: List<PlaybackHistoryEvent>,
+        playlistNames: List<String>,
+        playlistSongsMap: Map<String, String>,
+        playlistCoversMap: Map<String, String>,
+        studioPrefs: SharedPreferences?,
+        dspPrefs: SharedPreferences?,
+        selection: BackupCategorySelection,
+        nowMs: Long = System.currentTimeMillis(),
+        playlistDescriptionsMap: Map<String, String> = emptyMap(),
+        playlistTagsMap: Map<String, String> = emptyMap(),
+        userProfile: IzemUserProfile? = null
+    ): String {
+        val root = linkedMapOf<String, Any?>(
+            "app" to "BitChord",
+            "exportedBy" to "IZEM",
+            "schemaVersion" to CURRENT_SCHEMA_VERSION,
+            "exportedAtMs" to nowMs,
+            "includesAudioFiles" to false
+        )
+
+        if (selection.includeTracksMetadata) {
+            root["tracks"] = tracks.map { t ->
+                linkedMapOf<String, Any?>(
+                    "uri" to t.uri,
+                    "path" to t.uri,
+                    "title" to t.title,
+                    "artist" to t.artist,
+                    "album" to t.album,
+                    "albumArtist" to t.albumArtist,
+                    "year" to t.year,
+                    "durationMs" to t.durationMs,
+                    "playCount" to t.playCount,
+                    "isFavorite" to t.isFavorite,
+                    "trackNumber" to t.trackNumber,
+                    "discNumber" to t.discNumber,
+                    "genre" to t.genre,
+                    "format" to t.format,
+                    "bitrateKbps" to t.bitrateKbps,
+                    "sampleRateHz" to t.sampleRateHz,
+                    "bitDepth" to t.bitDepth,
+                    "fileSizeBytes" to t.fileSizeBytes,
+                    "isManuallyEdited" to t.isManuallyEdited,
+                    "albumArtPath" to (t.albumArtPath ?: "")
+                )
+            }
+        }
+
+        if (selection.includePlaylistsAndFavorites) {
+            val favs = linkedSetOf<String>()
+            tracks.filter { it.isFavorite }.forEach { t ->
+                if (t.title.isNotBlank()) favs.add(t.title)
+            }
+            playlistSongsMap["Favoritos Izem"].orEmpty()
+                .split("|")
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .forEach { favs.add(it) }
+            root["favorites"] = favs.toList()
+
+            root["playlists"] = playlistNames.mapNotNull { name ->
+                val cleanName = name.trim()
+                if (cleanName.isBlank()) return@mapNotNull null
+                val items = playlistSongsMap[name].orEmpty()
+                    .split("|")
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() }
+                linkedMapOf<String, Any?>(
+                    "name" to cleanName,
+                    "tracks" to items,
+                    "description" to playlistDescriptionsMap[name].orEmpty(),
+                    "cover" to playlistCoversMap[name].orEmpty(),
+                    "tags" to playlistTagsMap[name].orEmpty()
+                )
+            }
+        }
+
+        if (selection.includePlaybackHistory) {
+            root["listeningHistory"] = historyEvents.map { e ->
+                linkedMapOf<String, Any?>(
+                    "trackUri" to e.trackUri,
+                    "title" to e.title,
+                    "artist" to e.artist,
+                    "album" to e.album,
+                    "year" to e.year,
+                    "durationMs" to e.durationMs,
+                    "listenedMs" to e.listenedMs,
+                    "playedAt" to e.timestampMs,
+                    "timestampMs" to e.timestampMs,
+                    "genre" to e.genre,
+                    "countsAsPlay" to e.countsAsPlay
+                )
+            }
+        }
+
+        if (selection.includeSettingsAndDsp) {
+            val flatSettings = linkedMapOf<String, Any?>()
+            serializeFlatPrefsMap(studioPrefs, excludePlaylistKeys = false).forEach { (k, v) ->
+                flatSettings[k] = v
+            }
+            serializeFlatPrefsMap(dspPrefs, excludePlaylistKeys = true).forEach { (k, v) ->
+                flatSettings[k] = v
+            }
+            // Alias estándar de BitChord para interoperabilidad directa
+            (flatSettings["crossfade_sec"] as? Number)?.toInt()?.let {
+                flatSettings["crossfadeSeconds"] = it
+            }
+            (flatSettings["dj_automix_enabled"] as? Boolean)?.let {
+                flatSettings["automix"] = it
+            }
+            (flatSettings["gapless_enabled"] as? Boolean)?.let {
+                flatSettings["gapless"] = it
+            }
+            (flatSettings["replaygain_enabled"] as? Boolean)?.let {
+                flatSettings["replayGain"] = it
+            }
+            (flatSettings["eq_enabled"] as? Boolean)?.let {
+                flatSettings["eqEnabled"] = it
+            }
+            (flatSettings["lockscreen_overlay_enabled"] as? Boolean)?.let {
+                flatSettings["lockScreenOverlay"] = it
+            }
+            root["settings"] = flatSettings
+        }
+
+        if (selection.includeUserProfile && userProfile != null) {
+            root["profile"] = userProfile.toJsonMap()
+        }
+
+        return encodeJsonValue(root, indent = 0)
+    }
+
+    private fun isSecretPrefKey(k: String): Boolean {
+        return k == "groq_api_key" ||
+            k.contains("api_key", ignoreCase = true) ||
+            k.contains("key", ignoreCase = true) ||
+            k.contains("secret", ignoreCase = true) ||
+            k.contains("token", ignoreCase = true) ||
+            k.contains("password", ignoreCase = true) ||
+            k.contains("auth", ignoreCase = true)
+    }
+
+    private fun serializeFlatPrefsMap(
+        prefs: SharedPreferences?,
+        excludePlaylistKeys: Boolean
+    ): Map<String, Any?> {
+        if (prefs == null) return emptyMap()
+        val out = linkedMapOf<String, Any?>()
+        prefs.all.forEach { (k, v) ->
+            if (isSecretPrefKey(k)) return@forEach
+            if (excludePlaylistKeys && (
+                    k == "saved_playlists" ||
+                        k.startsWith("pl_songs_") ||
+                        k.startsWith("pl_cover_") ||
+                        k.startsWith("pl_desc_") ||
+                        k.startsWith("pl_tags_")
+                    )
+            ) {
+                return@forEach
+            }
+            if (v is Boolean || v is Int || v is Long || v is Float || v is String) {
+                out[k] = v
+            }
+        }
+        return out
+    }
+
     private fun serializePrefsMap(
         prefs: SharedPreferences?,
         excludePlaylistKeys: Boolean
@@ -180,11 +354,7 @@ object IzemBackupManager {
         if (prefs == null) return emptyMap()
         val out = linkedMapOf<String, Any?>()
         prefs.all.forEach { (k, v) ->
-            if (k == "groq_api_key" ||
-                k.contains("api_key", ignoreCase = true) ||
-                k.contains("secret", ignoreCase = true) ||
-                k.contains("token", ignoreCase = true)
-            ) {
+            if (isSecretPrefKey(k)) {
                 return@forEach
             }
             if (excludePlaylistKeys && (
@@ -217,8 +387,24 @@ object IzemBackupManager {
         return try {
             val root = PureJsonParser(jsonText).parseValue() as? Map<String, Any?>
                 ?: return BackupValidationResult.Invalid("El contenido raíz no es un objeto JSON válido.")
-            if (root["app"]?.toString() != APP_MAGIC) {
-                return BackupValidationResult.Invalid("El archivo no corresponde a una copia de seguridad válida de Izem.")
+            val appField = root["app"]?.toString()
+            if (appField != APP_MAGIC) {
+                val sourceHint = listOfNotNull(
+                    appField,
+                    root["source"]?.toString(),
+                    root["exporter"]?.toString(),
+                    root["exportedBy"]?.toString()
+                ).any { it.contains("bitchord", ignoreCase = true) }
+                val hasMusicBackupKeys = appField == null && listOf(
+                    "playlists", "favorites", "likedSongs", "likedTracks",
+                    "history", "listeningHistory", "playHistory", "playbackHistory",
+                    "tracks", "songs", "library", "settings", "preferences"
+                ).any { root.containsKey(it) }
+                return if (sourceHint || hasMusicBackupKeys) {
+                    parseBitChordBackup(root)
+                } else {
+                    BackupValidationResult.Invalid("El archivo no corresponde a una copia válida de Izem o BitChord.")
+                }
             }
             val schema = asInt(root["schemaVersion"], -1)
             if (schema !in 1..CURRENT_SCHEMA_VERSION) {
@@ -315,12 +501,287 @@ object IzemBackupManager {
                     dspSettings = dspMap,
                     playlistDescriptionsMap = plDescs,
                     playlistTagsMap = plTags,
-                    userProfile = parsedUserProfile
+                    userProfile = parsedUserProfile,
+                    sourceApp = "IZEM"
                 )
             )
         } catch (e: Exception) {
             BackupValidationResult.Invalid("Archivo JSON dañado o con estructura inválida: ${e.message ?: "error de lectura"}")
         }
+    }
+
+    private fun parseBitChordBackup(root: Map<String, Any?>): BackupValidationResult {
+        return try {
+            val schema = asInt(root["schemaVersion"], 1).coerceAtLeast(1)
+            val exportedAt = asLong(
+                root["exportedAtMs"] ?: root["exportedAt"] ?: root["timestampMs"] ?: root["timestamp"],
+                0L
+            )
+
+            // 1) Favorites / Liked Songs (strings or track objects)
+            val favoriteRefs = linkedSetOf<String>()
+            val rawFavs = (root["favorites"] ?: root["likedSongs"] ?: root["likedTracks"]) as? List<*>
+            rawFavs?.forEach { item ->
+                when (item) {
+                    is String -> item.trim().takeIf { it.isNotBlank() }?.let { favoriteRefs.add(it) }
+                    is Map<*, *> -> {
+                        val ref = (item["title"] ?: item["name"] ?: item["uri"] ?: item["path"])?.toString()?.trim()
+                        if (!ref.isNullOrBlank()) favoriteRefs.add(ref)
+                    }
+                }
+            }
+            val favLowerSet = favoriteRefs.map { it.lowercase() }.toHashSet()
+
+            // 2) Tracks / Songs / Library
+            val rawTracks = (root["tracks"] ?: root["songs"] ?: root["library"]) as? List<*>
+            val tracks = rawTracks?.mapNotNull { entry ->
+                val o = entry as? Map<String, Any?> ?: return@mapNotNull null
+                val uri = (o["uri"] ?: o["path"] ?: o["filePath"] ?: o["contentUri"] ?: o["id"])
+                    ?.toString()?.trim().orEmpty()
+                val title = (o["title"] ?: o["name"])?.toString()?.trim().orEmpty()
+                if (uri.isBlank()) return@mapNotNull null
+                val artist = (o["artist"] ?: o["artistName"])?.toString()?.ifBlank { "Artista desconocido" }
+                    ?: "Artista desconocido"
+                val album = (o["album"] ?: o["albumName"])?.toString()?.ifBlank { "Álbum local" }
+                    ?: "Álbum local"
+                val isFavFlag = asBool(o["isFavorite"] ?: o["favorite"] ?: o["liked"], false) ||
+                    uri.lowercase() in favLowerSet ||
+                    (title.isNotBlank() && title.lowercase() in favLowerSet)
+                TrackEntity(
+                    uri = uri,
+                    title = title.ifBlank { "Pista sin título" },
+                    artist = artist,
+                    album = album,
+                    year = (o["year"] ?: o["releaseYear"])?.toString().orEmpty(),
+                    albumArtPath = (o["albumArtPath"] ?: o["artworkUri"] ?: o["coverUri"])
+                        ?.toString()?.takeIf { it.isNotBlank() },
+                    format = (o["format"] ?: o["codec"])?.toString().orEmpty(),
+                    playCount = asInt(o["playCount"] ?: o["plays"], 0),
+                    isFavorite = isFavFlag,
+                    trackNumber = asInt(o["trackNumber"] ?: o["track"], 0),
+                    discNumber = asInt(o["discNumber"] ?: o["disc"], 1),
+                    genre = o["genre"]?.toString().orEmpty(),
+                    durationMs = asLong(o["durationMs"] ?: o["duration"], 0L),
+                    fileSizeBytes = asLong(o["fileSizeBytes"] ?: o["fileSize"], 0L),
+                    isManuallyEdited = asBool(o["isManuallyEdited"], false),
+                    bitrateKbps = asInt(o["bitrateKbps"] ?: o["bitrate"], 0),
+                    sampleRateHz = asInt(o["sampleRateHz"] ?: o["sampleRate"], 0),
+                    bitDepth = asInt(o["bitDepth"], 0),
+                    albumArtist = (o["albumArtist"] ?: o["album_artist"])?.toString().orEmpty()
+                )
+            } ?: emptyList()
+
+            // 3) Listening / Playback History
+            val rawHistory = (root["playbackHistory"] ?: root["listeningHistory"] ?: root["playHistory"] ?: root["history"]) as? List<*>
+            val history = rawHistory?.mapNotNull { entry ->
+                val o = entry as? Map<String, Any?> ?: return@mapNotNull null
+                val uri = (o["trackUri"] ?: o["uri"] ?: o["path"] ?: o["filePath"] ?: o["songId"])
+                    ?.toString()?.trim().orEmpty()
+                if (uri.isBlank()) return@mapNotNull null
+                val durationMs = asLong(o["durationMs"] ?: o["duration"], 0L)
+                val listenedMs = asLong(o["listenedMs"] ?: o["playTimeMs"] ?: o["playedMs"], durationMs)
+                val ts = asLong(o["timestampMs"] ?: o["timestamp"] ?: o["playedAt"] ?: o["dateMs"], 0L)
+                PlaybackHistoryEvent(
+                    trackUri = uri,
+                    title = (o["title"] ?: o["trackTitle"] ?: o["name"])?.toString().orEmpty(),
+                    artist = (o["artist"] ?: o["artistName"])?.toString().orEmpty(),
+                    album = (o["album"] ?: o["albumName"])?.toString().orEmpty(),
+                    year = (o["year"] ?: o["releaseYear"])?.toString().orEmpty(),
+                    durationMs = durationMs,
+                    listenedMs = listenedMs,
+                    timestampMs = ts,
+                    genre = o["genre"]?.toString().orEmpty(),
+                    countsAsPlay = asBool(o["countsAsPlay"] ?: o["completed"], true)
+                )
+            } ?: emptyList()
+
+            // 4) Playlists (supports BitChord List<Map> AND IZEM/generic Map)
+            val plNames = mutableListOf<String>()
+            val plSongs = mutableMapOf<String, String>()
+            val plCovers = mutableMapOf<String, String>()
+            val plDescs = mutableMapOf<String, String>()
+            val plTags = mutableMapOf<String, String>()
+
+            fun sanitizeItem(raw: String): String = raw.replace("|", " ").trim()
+
+            fun extractPlaylistItems(rawItems: Any?): List<String> {
+                val list = rawItems as? List<*> ?: return emptyList()
+                return list.mapNotNull { item ->
+                    when (item) {
+                        is String -> sanitizeItem(item).takeIf { it.isNotBlank() }
+                        is Map<*, *> -> {
+                            val label = (item["title"] ?: item["name"] ?: item["uri"] ?: item["path"])?.toString()
+                            label?.let { sanitizeItem(it) }?.takeIf { it.isNotBlank() }
+                        }
+                        else -> null
+                    }
+                }
+            }
+
+            when (val rawPlaylists = root["playlists"]) {
+                is List<*> -> {
+                    rawPlaylists.forEach { elem ->
+                        val o = elem as? Map<*, *> ?: return@forEach
+                        val name = (o["name"] ?: o["title"])?.toString()?.trim().orEmpty()
+                        if (name.isBlank()) return@forEach
+                        if (name !in plNames) plNames.add(name)
+                        val items = extractPlaylistItems(o["tracks"] ?: o["songs"] ?: o["items"])
+                        if (items.isNotEmpty()) plSongs[name] = items.joinToString("|")
+                        val cov = (o["cover"] ?: o["coverUri"] ?: o["artwork"])?.toString()?.trim()
+                        if (!cov.isNullOrBlank()) plCovers[name] = cov
+                        val desc = o["description"]?.toString()?.trim()
+                        if (!desc.isNullOrBlank()) plDescs[name] = desc
+                        val tags = o["tags"]?.toString()?.trim()
+                        if (!tags.isNullOrBlank()) plTags[name] = tags
+                    }
+                }
+                is Map<*, *> -> {
+                    val hasIzemShape = rawPlaylists.containsKey("names") || rawPlaylists.containsKey("songsMap")
+                    if (hasIzemShape) {
+                        (rawPlaylists["names"] as? List<*>)?.forEach { n ->
+                            val clean = n?.toString()?.trim().orEmpty()
+                            if (clean.isNotBlank() && clean !in plNames) plNames.add(clean)
+                        }
+                        (rawPlaylists["songsMap"] as? Map<*, *>)?.forEach { (k, v) ->
+                            val key = k?.toString() ?: return@forEach
+                            if (v != null) plSongs[key] = v.toString()
+                        }
+                        (rawPlaylists["coversMap"] as? Map<*, *>)?.forEach { (k, v) ->
+                            val key = k?.toString() ?: return@forEach
+                            if (v != null) plCovers[key] = v.toString()
+                        }
+                        (rawPlaylists["descriptionsMap"] as? Map<*, *>)?.forEach { (k, v) ->
+                            val key = k?.toString() ?: return@forEach
+                            if (v != null) plDescs[key] = v.toString()
+                        }
+                        (rawPlaylists["tagsMap"] as? Map<*, *>)?.forEach { (k, v) ->
+                            val key = k?.toString() ?: return@forEach
+                            if (v != null) plTags[key] = v.toString()
+                        }
+                    } else {
+                        rawPlaylists.forEach { (k, v) ->
+                            val name = k?.toString()?.trim().orEmpty()
+                            if (name.isBlank()) return@forEach
+                            if (name !in plNames) plNames.add(name)
+                            val items = extractPlaylistItems(v)
+                            if (items.isNotEmpty()) plSongs[name] = items.joinToString("|")
+                        }
+                    }
+                }
+            }
+
+            if (favoriteRefs.isNotEmpty()) {
+                val favPlName = "Favoritos Izem"
+                val existingFavs = plSongs[favPlName].orEmpty().split("|").map { it.trim() }.filter { it.isNotBlank() }
+                val mergedFavs = (existingFavs + favoriteRefs.map { sanitizeItem(it) }.filter { it.isNotBlank() }).distinct()
+                if (favPlName !in plNames) plNames.add(favPlName)
+                plSongs[favPlName] = mergedFavs.joinToString("|")
+            }
+
+            // 5) Settings & Preferences (supports flat and typed maps; strips secrets)
+            val studioMap = parseFlexiblePrefsMap(root["studioSettings"] as? Map<*, *>).toMutableMap()
+            val dspMap = parseFlexiblePrefsMap(root["dspSettings"] as? Map<*, *>).toMutableMap()
+            val combinedRaw = parseFlexiblePrefsMap((root["settings"] ?: root["preferences"]) as? Map<*, *>)
+            combinedRaw.forEach { (k, v) ->
+                when (k) {
+                    "crossfade", "crossfadeSeconds", "crossfadeDuration" -> {
+                        val sec = when (v) {
+                            is Number -> v.toInt()
+                            is String -> v.toIntOrNull()
+                            else -> null
+                        }
+                        if (sec != null) dspMap["crossfade_sec"] = sec
+                    }
+                    "automix", "autoMixEnabled", "djAutoMix" -> {
+                        val enabled = asBool(v, false)
+                        dspMap["dj_automix_enabled"] = enabled
+                    }
+                    "gapless", "gaplessPlayback" -> {
+                        dspMap["gapless_enabled"] = asBool(v, false)
+                    }
+                    "replayGain", "replayGainEnabled" -> {
+                        dspMap["replaygain_enabled"] = asBool(v, false)
+                    }
+                    "eqEnabled", "equalizerEnabled" -> {
+                        dspMap["eq_enabled"] = asBool(v, false)
+                    }
+                    "lockScreenOverlay", "showOnLockScreen" -> {
+                        studioMap["lockscreen_overlay_enabled"] = asBool(v, false)
+                    }
+                    else -> {
+                        if (!dspMap.containsKey(k) && !studioMap.containsKey(k)) {
+                            studioMap[k] = v
+                        }
+                    }
+                }
+            }
+
+            // 6) Profile
+            val rawProfile = (root["userProfile"] ?: root["profile"] ?: root["account"]) as? Map<*, *>
+            val parsedUserProfile = rawProfile?.let { p ->
+                val normalized = linkedMapOf<String, Any?>(
+                    "displayName" to (p["displayName"] ?: p["name"] ?: p["username"] ?: "Oyente Izem"),
+                    "handle" to (p["handle"] ?: p["username"] ?: "@izem"),
+                    "bio" to (p["bio"] ?: ""),
+                    "signatureQuote" to (p["signatureQuote"] ?: p["quote"] ?: ""),
+                    "avatarPath" to (p["avatarPath"] ?: p["avatar"] ?: ""),
+                    "createdAtMs" to asLong(p["createdAtMs"], 0L)
+                )
+                IzemUserProfile.fromJsonMap(normalized)
+            }
+
+            BackupValidationResult.Valid(
+                ParsedBackupSummary(
+                    schemaVersion = schema,
+                    exportedAtMs = exportedAt,
+                    tracks = tracks,
+                    historyEvents = history,
+                    playlistNames = plNames,
+                    playlistSongsMap = plSongs,
+                    playlistCoversMap = plCovers,
+                    studioSettings = studioMap,
+                    dspSettings = dspMap,
+                    playlistDescriptionsMap = plDescs,
+                    playlistTagsMap = plTags,
+                    userProfile = parsedUserProfile,
+                    sourceApp = "BitChord"
+                )
+            )
+        } catch (e: Exception) {
+            BackupValidationResult.Invalid("Copia de BitChord inválida: ${e.message ?: "error de lectura"}")
+        }
+    }
+
+    private fun parseFlexiblePrefsMap(raw: Map<*, *>?): Map<String, Any> {
+        if (raw == null) return emptyMap()
+        val result = mutableMapOf<String, Any>()
+        raw.forEach { (rawKey, v) ->
+            val k = rawKey?.toString() ?: return@forEach
+            if (isSecretPrefKey(k) || v == null) return@forEach
+            if (v is Map<*, *>) {
+                val type = v["type"]?.toString()
+                val inner = v["value"] ?: return@forEach
+                val parsed: Any? = when (type) {
+                    "Boolean" -> asBool(inner, false)
+                    "Int" -> asInt(inner, 0)
+                    "Long" -> asLong(inner, 0L)
+                    "Float", "Double" -> (inner as? Number)?.toFloat() ?: inner.toString().toFloatOrNull()
+                    "String" -> inner.toString()
+                    else -> null
+                }
+                if (parsed != null) result[k] = parsed
+            } else {
+                when (v) {
+                    is Boolean -> result[k] = v
+                    is Long -> if (v in Int.MIN_VALUE..Int.MAX_VALUE) result[k] = v.toInt() else result[k] = v
+                    is Int -> result[k] = v
+                    is Double -> result[k] = v.toFloat()
+                    is Float -> result[k] = v
+                    is String -> result[k] = v
+                }
+            }
+        }
+        return result
     }
 
     @Suppress("UNCHECKED_CAST")

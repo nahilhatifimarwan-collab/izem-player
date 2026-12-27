@@ -761,6 +761,7 @@ fun PlayerScreen(
                             onSelectMusicRootPath = { viewModel.setCustomMusicRootPath(it) },
                             onBuildBackupPreview = { sel -> viewModel.buildBackupPreview(sel) },
                             onExportBackup = { uri, sel -> viewModel.exportBackupToUri(uri, sel) },
+                            onExportBitChordBackup = { uri, sel -> viewModel.exportBitChordBackupToUri(uri, sel) },
                             onValidateBackup = { uri -> viewModel.validateBackupUri(uri) },
                             onApplyBackupImport = { sum, strat ->
                                 val ok = viewModel.applyBackupImport(sum, strat)
@@ -1156,6 +1157,8 @@ fun PlayerScreen(
                                         showScreenshotStudioSheet = true
                                     },
                                     onOpenCastToTv = { showCastToTvSheet = true },
+                                    onMinimize = { showFullPlayer = false },
+                                    onSwitchToCoverMode = { showTurntableMode = false },
                                     fontFamily = sfProFont,
                                     modifier = Modifier.fillMaxSize()
                                 )

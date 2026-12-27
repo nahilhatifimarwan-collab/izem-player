@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Pause
@@ -201,6 +202,39 @@ internal fun computeRoomCropRect(
     val drawH = imgH * scale
     val left = (canvasW - drawW) * 0.5f
     val top = (canvasH - drawH) * verticalBias.coerceIn(0f, 1f)
+    return AnalogRect(left = left, top = top, width = drawW, height = drawH)
+}
+
+/**
+ * Encuadre centrado para el escenario 2.5D en horizontal (landscape):
+ * evita el zoom excesivo de `ContentScale.Crop` sobre la foto vertical (576x1024)
+ * para que tanto el caballete como el plato/brazo queden completos y centrados.
+ */
+internal fun computeLandscapeRoomSubjectRect(
+    canvasW: Float,
+    canvasH: Float,
+    imgW: Float = ANALOG_ROOM_W,
+    imgH: Float = ANALOG_ROOM_H,
+    verticalBias: Float = 0.56f
+): AnalogRect {
+    if (canvasW <= 0f || canvasH <= 0f || imgW <= 0f || imgH <= 0f) {
+        return AnalogRect(0f, 0f, imgW, imgH)
+    }
+    if (canvasW <= canvasH) {
+        return computeRoomCropRect(canvasW, canvasH, imgW, imgH, verticalBias)
+    }
+    val coverScale = maxOf(canvasW / imgW, canvasH / imgH)
+    val subjectFitScale = canvasH / (imgH * 0.64f)
+    val scale = minOf(coverScale, subjectFitScale).coerceAtLeast(canvasH / imgH)
+    val drawW = imgW * scale
+    val drawH = imgH * scale
+    val rawLeft = canvasW * 0.5f - drawW * 0.54f
+    val left = if (drawW >= canvasW) {
+        rawLeft.coerceIn(canvasW - drawW, 0f)
+    } else {
+        rawLeft.coerceIn(0f, canvasW - drawW)
+    }
+    val top = (canvasH * 0.50f - drawH * 0.585f).coerceIn(canvasH - drawH, 0f)
     return AnalogRect(left = left, top = top, width = drawW, height = drawH)
 }
 
@@ -699,11 +733,19 @@ private fun AnalogRoomTurntableCanvas(
 
     var stageSize by remember { mutableStateOf(IntSize.Zero) }
     val roomRect = remember(stageSize, verticalBias) {
-        computeRoomCropRect(
-            canvasW = stageSize.width.toFloat(),
-            canvasH = stageSize.height.toFloat(),
-            verticalBias = verticalBias
-        )
+        if (stageSize.width > stageSize.height) {
+            computeLandscapeRoomSubjectRect(
+                canvasW = stageSize.width.toFloat(),
+                canvasH = stageSize.height.toFloat(),
+                verticalBias = verticalBias
+            )
+        } else {
+            computeRoomCropRect(
+                canvasW = stageSize.width.toFloat(),
+                canvasH = stageSize.height.toFloat(),
+                verticalBias = verticalBias
+            )
+        }
     }
     val fgRect = remember(roomRect) { computeTurntableForegroundRect(roomRect) }
     val platterProj = remember(roomRect) { computeAnalogPlatterProjection(roomRect) }
@@ -841,12 +883,43 @@ private fun AnalogRoomTurntableCanvas(
 
                     // Capa 1: room_back (vela roja, estantería, caballete vacío)
                     if (!assets.roomBackBmp.isRecycled) {
+                        val hasSideMargins = roomRect.left > 1f || roomRect.left + roomRect.width < size.width - 1f
+                        if (hasSideMargins) {
+                            val bgCover = computeRoomCropRect(size.width, size.height, verticalBias = verticalBias)
+                            val ambientPaint = Paint(bmpPaint).apply { alpha = 95 }
+                            nc.drawBitmap(
+                                assets.roomBackBmp,
+                                null,
+                                RectF(bgCover.left, bgCover.top, bgCover.left + bgCover.width, bgCover.top + bgCover.height),
+                                ambientPaint
+                            )
+                        }
                         nc.drawBitmap(
                             assets.roomBackBmp,
                             null,
                             RectF(roomRect.left, roomRect.top, roomRect.left + roomRect.width, roomRect.top + roomRect.height),
                             bmpPaint
                         )
+                        if (hasSideMargins) {
+                            val featherPx = (roomRect.width * 0.10f).coerceAtLeast(18f)
+                            val leftEdgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                shader = LinearGradient(
+                                    roomRect.left, 0f, roomRect.left + featherPx, 0f,
+                                    0xCC0E0906.toInt(), 0x000E0906,
+                                    Shader.TileMode.CLAMP
+                                )
+                            }
+                            nc.drawRect(roomRect.left, 0f, roomRect.left + featherPx, size.height, leftEdgePaint)
+                            val rightX = roomRect.left + roomRect.width
+                            val rightEdgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                shader = LinearGradient(
+                                    rightX - featherPx, 0f, rightX, 0f,
+                                    0x000E0906, 0xCC0E0906.toInt(),
+                                    Shader.TileMode.CLAMP
+                                )
+                            }
+                            nc.drawRect(rightX - featherPx, 0f, rightX, size.height, rightEdgePaint)
+                        }
                     }
 
                     // Capa 2: Portada dinámica deformada en 4 puntos sobre el caballete trasero
@@ -1601,6 +1674,8 @@ fun AnalogRoomLandscapePlayer(
     onInspectEaselCover: (() -> Unit)? = null,
     onCaptureSnapshot: (() -> Unit)? = null,
     onOpenCastToTv: (() -> Unit)? = null,
+    onMinimize: (() -> Unit)? = null,
+    onSwitchToCoverMode: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1646,14 +1721,15 @@ fun AnalogRoomLandscapePlayer(
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .displayCutoutPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // COLUMNA IZQUIERDA (~41%): Rail Liquid Glass + Título/Calidad + Siguiente pista + Controles
+            // COLUMNA IZQUIERDA (~44%): Rail Liquid Glass + Título/Calidad + Siguiente pista + Controles
             Row(
                 modifier = Modifier
-                    .weight(0.41f)
+                    .weight(0.44f)
                     .fillMaxHeight(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1880,10 +1956,10 @@ fun AnalogRoomLandscapePlayer(
                 }
             }
 
-            // COLUMNA DERECHA (~59%): Habitación cálida + caballete + vinilo 2.5D + letras flotando sobre el disco
+            // COLUMNA DERECHA (~56%): Habitación cálida + caballete + vinilo 2.5D + controles flotantes
             Box(
                 modifier = Modifier
-                    .weight(0.59f)
+                    .weight(0.56f)
                     .fillMaxHeight()
                     .clip(ContinuousSquircle(24.dp))
                     .border(0.75.dp, Color(0x28FFDFBA), ContinuousSquircle(24.dp))
@@ -1906,6 +1982,9 @@ fun AnalogRoomLandscapePlayer(
                         IzemHaptics.click(context)
                         onTogglePlay()
                     },
+                    onPreviousTrack = onPreviousTrack,
+                    onNextTrack = onNextTrack,
+                    onDoubleTapFavorite = onToggleFavorite,
                     onInspectEaselCover = onInspectEaselCover,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -1921,6 +2000,59 @@ fun AnalogRoomLandscapePlayer(
                             )
                         )
                 )
+
+                if (onMinimize != null || onSwitchToCoverMode != null) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x9E140E09))
+                            .border(0.75.dp, Color(0x42FFDFBA), CircleShape)
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (onSwitchToCoverMode != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        IzemHaptics.tick(context)
+                                        onSwitchToCoverMode()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Album,
+                                    contentDescription = izemStr(R.string.player_mode_cover),
+                                    tint = Color(0xFFFFF6EA),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        if (onMinimize != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        IzemHaptics.tick(context)
+                                        onMinimize()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Minimizar reproductor",
+                                    tint = Color(0xFFFFF6EA),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 

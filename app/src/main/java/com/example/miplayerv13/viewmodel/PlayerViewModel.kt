@@ -4546,6 +4546,44 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    suspend fun exportBitChordBackupToUri(
+        targetUri: Uri,
+        selection: BackupCategorySelection
+    ): Boolean {
+        val (namesSnap, songsSnap, coversSnap) = withContext(Dispatchers.Main) {
+            Triple(playlistNames.toList(), playlistSongsMap.toMap(), playlistCoversMap.toMap())
+        }
+        val (descsSnap, tagsSnap, profileSnap) = withContext(Dispatchers.Main) {
+            Triple(playlistDescriptionsMap.toMap(), playlistTagsMap.toMap(), userProfile)
+        }
+        return withContext(Dispatchers.IO) {
+            try {
+                val tracks = trackDao.getAllTracks()
+                val history = historyDao.getAllEvents()
+                val json = IzemBackupManager.exportToBitChordJsonString(
+                    tracks = tracks,
+                    historyEvents = history,
+                    playlistNames = namesSnap,
+                    playlistSongsMap = songsSnap,
+                    playlistCoversMap = coversSnap,
+                    studioPrefs = studioPrefs,
+                    dspPrefs = prefs,
+                    selection = selection,
+                    playlistDescriptionsMap = descsSnap,
+                    playlistTagsMap = tagsSnap,
+                    userProfile = profileSnap
+                )
+                getApplication<Application>().contentResolver.openOutputStream(targetUri)?.use { out ->
+                    out.write(json.toByteArray(Charsets.UTF_8))
+                    out.flush()
+                } ?: return@withContext false
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
     suspend fun validateBackupUri(sourceUri: Uri): BackupValidationResult = withContext(Dispatchers.IO) {
         try {
             val text = getApplication<Application>().contentResolver.openInputStream(sourceUri)?.use { input ->

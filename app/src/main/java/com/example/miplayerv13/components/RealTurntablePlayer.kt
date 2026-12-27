@@ -157,6 +157,8 @@ fun RealTurntablePlayer(
     onInspectEaselCover: (() -> Unit)? = null,
     onCaptureSnapshot: (() -> Unit)? = null,
     onOpenCastToTv: (() -> Unit)? = null,
+    onMinimize: (() -> Unit)? = null,
+    onSwitchToCoverMode: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     fontFamily: FontFamily = AppFonts.getSFPro(LocalContext.current)
 ) {
@@ -229,6 +231,8 @@ fun RealTurntablePlayer(
                 onInspectEaselCover = onInspectEaselCover,
                 onCaptureSnapshot = onCaptureSnapshot,
                 onOpenCastToTv = onOpenCastToTv,
+                onMinimize = onMinimize,
+                onSwitchToCoverMode = onSwitchToCoverMode,
                 modifier = Modifier.fillMaxSize()
             )
         } else {

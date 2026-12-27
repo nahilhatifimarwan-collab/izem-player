@@ -29,6 +29,7 @@ import com.example.miplayerv13.components.argbToHsv
 import com.example.miplayerv13.components.computeAnalogPlatterProjection
 import com.example.miplayerv13.components.computeAnimatedCoverTransform
 import com.example.miplayerv13.components.computeEaselDestinationQuad
+import com.example.miplayerv13.components.computeLandscapeRoomSubjectRect
 import com.example.miplayerv13.components.computeRoomCropRect
 import com.example.miplayerv13.components.computeSmokedAcrylicPixel
 import com.example.miplayerv13.components.extractCleanQuoteLines
@@ -1433,6 +1434,181 @@ class IzemAuditRegressionTest {
         assertFalse(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = false, isKeyguardLocked = true, isPlaying = true))
         assertFalse(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = true, isKeyguardLocked = false, isPlaying = true))
         assertFalse(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = true, isKeyguardLocked = true, isPlaying = false))
+    }
+
+    @Test
+    fun bitChordBackupImportMapsPlaylistsFavoritesHistoryAndStripsSecrets() {
+        val bitChordJson = """
+            {
+              "app": "BitChord",
+              "schemaVersion": 1,
+              "exportedAtMs": 1735000000000,
+              "tracks": [
+                {
+                  "path": "content://media/external/audio/media/10",
+                  "title": "Billie Jean",
+                  "artistName": "Michael Jackson",
+                  "albumName": "Thriller",
+                  "releaseYear": "1982",
+                  "duration": 294000,
+                  "plays": 12,
+                  "codec": "FLAC"
+                },
+                {
+                  "path": "content://media/external/audio/media/11",
+                  "title": "Beat It",
+                  "artistName": "Michael Jackson",
+                  "albumName": "Thriller",
+                  "duration": 258000,
+                  "liked": true
+                }
+              ],
+              "favorites": ["Billie Jean"],
+              "playlists": [
+                {
+                  "name": "Noche Hi-Fi",
+                  "description": "Favoritas para escuchar con cascos",
+                  "tracks": [
+                    "Billie Jean",
+                    { "title": "Beat It", "path": "content://media/external/audio/media/11" }
+                  ]
+                }
+              ],
+              "listeningHistory": [
+                {
+                  "path": "content://media/external/audio/media/10",
+                  "trackTitle": "Billie Jean",
+                  "artistName": "Michael Jackson",
+                  "albumName": "Thriller",
+                  "duration": 294000,
+                  "playTimeMs": 280000,
+                  "playedAt": 1734999900000,
+                  "completed": true
+                }
+              ],
+              "settings": {
+                "automix": true,
+                "crossfadeSeconds": 6,
+                "gapless": true,
+                "replayGain": true,
+                "eqEnabled": true,
+                "lockScreenOverlay": true,
+                "groq_api_key": "gsk_must_be_stripped",
+                "auth_token": "tok_must_be_stripped"
+              }
+            }
+        """.trimIndent()
+
+        val res = IzemBackupManager.validateBackupJson(bitChordJson)
+        assertTrue("Expected Valid BitChord backup, got $res", res is BackupValidationResult.Valid)
+        val summary = (res as BackupValidationResult.Valid).summary
+
+        assertEquals("BitChord", summary.sourceApp)
+        assertEquals(2, summary.tracks.size)
+        assertTrue("Billie Jean should be marked favorite from favorites list", summary.tracks[0].isFavorite)
+        assertTrue("Beat It should be marked favorite from liked flag", summary.tracks[1].isFavorite)
+        assertEquals("FLAC", summary.tracks[0].format)
+        assertEquals(12, summary.tracks[0].playCount)
+
+        assertTrue(summary.playlistNames.contains("Noche Hi-Fi"))
+        assertTrue(summary.playlistNames.contains("Favoritos Izem"))
+        assertEquals("Billie Jean|Beat It", summary.playlistSongsMap["Noche Hi-Fi"])
+        assertEquals("Favoritas para escuchar con cascos", summary.playlistDescriptionsMap["Noche Hi-Fi"])
+        assertTrue(summary.playlistSongsMap["Favoritos Izem"].orEmpty().contains("Billie Jean"))
+
+        assertEquals(1, summary.historyEvents.size)
+        assertEquals(280_000L, summary.historyEvents[0].listenedMs)
+        assertEquals(1734999900000L, summary.historyEvents[0].timestampMs)
+
+        assertEquals(true, summary.dspSettings["dj_automix_enabled"])
+        assertEquals(6, summary.dspSettings["crossfade_sec"])
+        assertEquals(true, summary.dspSettings["gapless_enabled"])
+        assertEquals(true, summary.dspSettings["replaygain_enabled"])
+        assertEquals(true, summary.dspSettings["eq_enabled"])
+        assertEquals(true, summary.studioSettings["lockscreen_overlay_enabled"])
+
+        assertFalse(summary.studioSettings.containsKey("groq_api_key"))
+        assertFalse(summary.studioSettings.containsKey("auth_token"))
+        assertFalse(summary.dspSettings.containsKey("groq_api_key"))
+        assertFalse(summary.dspSettings.containsKey("auth_token"))
+    }
+
+    @Test
+    fun bitChordCompatibleExportRoundTripsCleanly() {
+        val tracks = listOf(
+            sampleTrack("content://media/external/audio/media/99", "Human Nature", "Thriller").copy(
+                playCount = 7,
+                isFavorite = true,
+                durationMs = 246_000L
+            )
+        )
+        val history = listOf(
+            PlaybackHistoryEvent(
+                trackUri = "content://media/external/audio/media/99",
+                title = "Human Nature",
+                artist = "Michael Jackson",
+                album = "Thriller",
+                year = "1982",
+                durationMs = 246_000L,
+                listenedMs = 240_000L,
+                timestampMs = 1735001234000L,
+                genre = "Pop",
+                countsAsPlay = true
+            )
+        )
+        val studioPrefs = InMemorySharedPreferences(
+            mapOf("lockscreen_overlay_enabled" to true, "groq_api_key" to "secret_never_export")
+        )
+        val dspPrefs = InMemorySharedPreferences(
+            mapOf("dj_automix_enabled" to true, "crossfade_sec" to 5, "gapless_enabled" to true)
+        )
+
+        val exported = IzemBackupManager.exportToBitChordJsonString(
+            tracks = tracks,
+            historyEvents = history,
+            playlistNames = listOf("Tardes de Vinilo"),
+            playlistSongsMap = mapOf("Tardes de Vinilo" to "Human Nature"),
+            playlistCoversMap = emptyMap(),
+            studioPrefs = studioPrefs,
+            dspPrefs = dspPrefs,
+            selection = BackupCategorySelection(),
+            nowMs = 1735002000000L
+        )
+        assertFalse(exported.contains("secret_never_export"))
+        assertFalse(exported.contains("groq_api_key"))
+
+        val parsed = IzemBackupManager.validateBackupJson(exported)
+        assertTrue(parsed is BackupValidationResult.Valid)
+        val summary = (parsed as BackupValidationResult.Valid).summary
+        assertEquals("BitChord", summary.sourceApp)
+        assertEquals(1, summary.tracks.size)
+        assertEquals("Human Nature", summary.tracks[0].title)
+        assertTrue(summary.tracks[0].isFavorite)
+        assertEquals(1, summary.historyEvents.size)
+        assertTrue(summary.playlistNames.contains("Tardes de Vinilo"))
+        assertTrue(summary.playlistNames.contains("Favoritos Izem"))
+        assertEquals(5, summary.dspSettings["crossfade_sec"])
+        assertEquals(true, summary.dspSettings["dj_automix_enabled"])
+    }
+
+    @Test
+    fun landscapeRoomCropCentersEaselAndPlatterInsideViewport() {
+        val landscapeCases = listOf(520f to 380f, 640f to 360f)
+        for ((w, h) in landscapeCases) {
+            val room = computeLandscapeRoomSubjectRect(w, h)
+            val easel = computeEaselDestinationQuad(room)
+            val platter = computeAnalogPlatterProjection(room)
+            val easelTop = minOf(easel[1], easel[3])
+            val platterBottom = platter.centerY + platter.diameterPx * platter.scaleY * 0.5f
+
+            assertTrue("Easel top ($easelTop) must stay inside [0..$h]", easelTop >= -1f)
+            assertTrue("Platter bottom ($platterBottom) must stay inside [0..$h]", platterBottom <= h + 1f)
+            assertTrue("Platter center (${platter.centerX}) should be centered in [0..$w]", platter.centerX in (w * 0.25f)..(w * 0.80f))
+        }
+
+        val portrait = computeLandscapeRoomSubjectRect(412f, 915f)
+        assertTrue(portrait.width >= 412f - 0.5f)
+        assertTrue(portrait.height >= 915f - 0.5f)
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

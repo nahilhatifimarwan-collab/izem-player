@@ -512,7 +512,7 @@ object IzemBackupManager {
 
     private fun parseBitChordBackup(root: Map<String, Any?>): BackupValidationResult {
         return try {
-            val schema = asInt(root["schemaVersion"], 1).coerceAtLeast(1)
+            val schema = asInt(root["schemaVersion"] ?: root["version"], 1).coerceAtLeast(1)
             val exportedAt = asLong(
                 root["exportedAtMs"] ?: root["exportedAt"] ?: root["timestampMs"] ?: root["timestamp"],
                 0L
@@ -573,7 +573,7 @@ object IzemBackupManager {
 
             // 3) Listening / Playback History
             val rawHistory = (root["playbackHistory"] ?: root["listeningHistory"] ?: root["playHistory"] ?: root["history"]) as? List<*>
-            val history = rawHistory?.mapNotNull { entry ->
+            val history = (rawHistory?.mapNotNull { entry ->
                 val o = entry as? Map<String, Any?> ?: return@mapNotNull null
                 val uri = (o["trackUri"] ?: o["uri"] ?: o["path"] ?: o["filePath"] ?: o["songId"])
                     ?.toString()?.trim().orEmpty()
@@ -593,7 +593,36 @@ object IzemBackupManager {
                     genre = o["genre"]?.toString().orEmpty(),
                     countsAsPlay = asBool(o["countsAsPlay"] ?: o["completed"], true)
                 )
-            } ?: emptyList()
+            } ?: emptyList()).toMutableList()
+
+            // BitChord-1.12 monthly StoredBucket format: root["listening"] = [{ "month": "YYYY-MM", "tracks": [...] }]
+            (root["listening"] as? List<*>)?.forEach { bucketAny ->
+                val bucket = bucketAny as? Map<*, *> ?: return@forEach
+                val monthStr = bucket["month"]?.toString().orEmpty()
+                val monthFallbackTs = parseMonthMidpointEpochMs(monthStr)
+                (bucket["tracks"] as? List<*>)?.forEach { trAny ->
+                    val t = trAny as? Map<*, *> ?: return@forEach
+                    val uri = (t["id"] ?: t["uri"] ?: t["videoId"] ?: t["path"])?.toString()?.trim().orEmpty()
+                    val title = (t["title"] ?: t["name"])?.toString()?.trim().orEmpty()
+                    if (uri.isBlank() && title.isBlank()) return@forEach
+                    val plays = asInt(t["plays"], 1)
+                    val listenedMs = asLong(t["ms"] ?: t["listenedMs"], 0L)
+                    history.add(
+                        PlaybackHistoryEvent(
+                            trackUri = uri.ifBlank { "bitchord:$title" },
+                            title = title,
+                            artist = (t["artist"] ?: t["artistName"])?.toString().orEmpty(),
+                            album = (t["album"] ?: t["albumName"])?.toString().orEmpty(),
+                            year = if (monthStr.length >= 4) monthStr.take(4) else "",
+                            durationMs = listenedMs,
+                            listenedMs = listenedMs,
+                            timestampMs = monthFallbackTs,
+                            genre = t["genre"]?.toString().orEmpty(),
+                            countsAsPlay = plays > 0
+                        )
+                    )
+                }
+            }
 
             // 4) Playlists (supports BitChord List<Map> AND IZEM/generic Map)
             val plNames = mutableListOf<String>()
@@ -752,6 +781,17 @@ object IzemBackupManager {
         }
     }
 
+    private fun parseMonthMidpointEpochMs(monthStr: String): Long {
+        val parts = monthStr.split("-")
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: return 0L
+        val month = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: return 0L
+        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(year, month - 1, 15, 12, 0, 0)
+        }
+        return cal.timeInMillis
+    }
+
     private fun parseFlexiblePrefsMap(raw: Map<*, *>?): Map<String, Any> {
         if (raw == null) return emptyMap()
         val result = mutableMapOf<String, Any>()
@@ -762,11 +802,11 @@ object IzemBackupManager {
                 val type = v["type"]?.toString()
                 val inner = v["value"] ?: return@forEach
                 val parsed: Any? = when (type) {
-                    "Boolean" -> asBool(inner, false)
-                    "Int" -> asInt(inner, 0)
-                    "Long" -> asLong(inner, 0L)
-                    "Float", "Double" -> (inner as? Number)?.toFloat() ?: inner.toString().toFloatOrNull()
-                    "String" -> inner.toString()
+                    "Boolean", "bool" -> asBool(inner, false)
+                    "Int", "int" -> asInt(inner, 0)
+                    "Long", "long" -> asLong(inner, 0L)
+                    "Float", "float", "Double", "double" -> (inner as? Number)?.toFloat() ?: inner.toString().toFloatOrNull()
+                    "String", "string" -> inner.toString()
                     else -> null
                 }
                 if (parsed != null) result[k] = parsed

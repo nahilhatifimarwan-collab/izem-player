@@ -2077,6 +2077,8 @@ fun AuraSyncLyricsView(
     totalDurationMs: Long = 0L,
     positionProvider: () -> Long = { currentPositionMs },
     durationProvider: () -> Long = { totalDurationMs },
+    positionSampledAtMsProvider: () -> Double = { Double.NaN },
+    discontinuityProvider: () -> Long = { 0L },
     isPlaying: Boolean,
     isVisible: Boolean = true,
     overBlurredCover: Boolean = false,
@@ -2103,65 +2105,50 @@ fun AuraSyncLyricsView(
 
     val currentPosProvider by rememberUpdatedState(positionProvider)
     val currentDurProvider by rememberUpdatedState(durationProvider)
+    val currentSampledProvider by rememberUpdatedState(positionSampledAtMsProvider)
+    val currentDiscProvider by rememberUpdatedState(discontinuityProvider)
+    @Suppress("UNUSED_VARIABLE")
     val latestSpeed by rememberUpdatedState(playbackSpeed)
 
-    // Reloj interpolado a 60fps continuo (sin reiniciar corrutinas cada 65ms)
+    // Reloj guiado en Double (portado de BitChord 1.12 `LyricClock`): cero deriva por truncado entero
     val smoothPositionState = remember { mutableLongStateOf(currentPosProvider()) }
-    val clockAnchor = remember { longArrayOf(currentPosProvider(), -1L) } // [anchorPosMs, anchorFrameNs]
+    val lyricClock = remember(track?.uri) { IzemLyricClock(currentPosProvider()) }
 
     LaunchedEffect(track?.uri) {
         val initPos = currentPosProvider()
-        clockAnchor[0] = initPos
-        clockAnchor[1] = -1L
+        val nowMs = System.nanoTime() / 1_000_000.0
+        lyricClock.hold(initPos, nowMs, currentDiscProvider(), preserveDisplay = false)
         smoothPositionState.longValue = initPos
         manualScrollPauseUntilMs = 0L
         runCatching { listState.scrollToItem(0) }
     }
 
-    LaunchedEffect(isVisible, isPlaying, track?.uri) {
-        if (!isVisible) return@LaunchedEffect
-        snapshotFlow { currentPosProvider() }.collect { polledPos ->
-            val anchorPos = clockAnchor[0]
-            val anchorNs = clockAnchor[1]
-            val estimated = if (isPlaying && anchorNs >= 0L) {
-                val dtMs = ((System.nanoTime() - anchorNs).coerceAtLeast(0L) / 1_000_000f * latestSpeed).toLong()
-                anchorPos + dtMs
-            } else {
-                anchorPos
+    LaunchedEffect(isPlaying, isVisible, track?.uri) {
+        if (!isVisible || !isPlaying) {
+            val nowMs = System.nanoTime() / 1_000_000.0
+            val reading = IzemLyricClockReading(
+                positionMs = currentPosProvider(),
+                sampledAtMs = currentSampledProvider(),
+                discontinuity = currentDiscProvider(),
+                isPlaying = isPlaying
+            )
+            lyricClock.observe(reading, nowMs, active = isVisible)?.let { held ->
+                smoothPositionState.longValue = held
             }
-            if (!isPlaying || abs(estimated - polledPos) > 150L) {
-                clockAnchor[0] = polledPos
-                clockAnchor[1] = -1L
-                smoothPositionState.longValue = polledPos
-            } else {
-                // Corrección suave de deriva sin cortar el frame loop
-                clockAnchor[0] = anchorPos + ((polledPos - estimated) * 0.30f).toLong()
-            }
-        }
-    }
-
-    LaunchedEffect(isPlaying, isVisible) {
-        if (!isPlaying || !isVisible) {
-            smoothPositionState.longValue = currentPosProvider()
-            clockAnchor[0] = smoothPositionState.longValue
-            clockAnchor[1] = -1L
             return@LaunchedEffect
         }
-        clockAnchor[0] = currentPosProvider()
-        clockAnchor[1] = -1L
         while (true) {
             withFrameNanos { frameNanos ->
                 val capDur = currentDurProvider()
-                val prevNs = clockAnchor[1]
-                if (prevNs < 0L) {
-                    clockAnchor[1] = frameNanos
-                } else {
-                    val deltaMs = ((frameNanos - prevNs).coerceAtLeast(0L) / 1_000_000.0) * latestSpeed
-                    clockAnchor[1] = frameNanos
-                    val updated = clockAnchor[0] + deltaMs.toLong()
-                    clockAnchor[0] = if (capDur > 0L) updated.coerceAtMost(capDur) else updated
-                    smoothPositionState.longValue = clockAnchor[0]
-                }
+                val nowMs = frameNanos / 1_000_000.0
+                val reading = IzemLyricClockReading(
+                    positionMs = currentPosProvider(),
+                    sampledAtMs = currentSampledProvider(),
+                    discontinuity = currentDiscProvider(),
+                    isPlaying = true
+                )
+                val nextMs = lyricClock.frame(nowMs = nowMs, reading = reading).coerceAtLeast(0L)
+                smoothPositionState.longValue = if (capDur > 0L) nextMs.coerceAtMost(capDur) else nextMs
             }
         }
     }

@@ -19,6 +19,7 @@ import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -392,6 +393,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     var lyricsOffsetMs by mutableLongStateOf(prefs.getLong("lyrics_offset_ms", 0L))
         private set
 
+    var positionSampledAtMs by mutableDoubleStateOf(System.nanoTime() / 1_000_000.0)
+        private set
+
+    var positionDiscontinuity by mutableLongStateOf(0L)
+        private set
+
     var sleepTimerRemainingMinutes by mutableIntStateOf(0)
         private set
 
@@ -461,6 +468,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val dur = player.duration.coerceAtLeast(currentTrackObj?.durationMs ?: 0L)
         if (pos > 0L || player.currentMediaItem != null) {
             currentPosition = pos
+            positionSampledAtMs = System.nanoTime() / 1_000_000.0
         }
         if (dur > 0L) {
             totalDuration = dur
@@ -506,6 +514,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 if (isAppInForeground) {
                     if (now >= seekGraceUntilMs && (snap.positionMs > 0L || snap.mediaId != null)) {
                         currentPosition = snap.positionMs.coerceAtLeast(0L)
+                        positionSampledAtMs = System.nanoTime() / 1_000_000.0
                     }
                     val fallbackDur = currentTrackObj?.durationMs ?: 0L
                     val resolvedDur = if (snap.durationMs > 0L && snap.durationMs != androidx.media3.common.C.TIME_UNSET) {
@@ -2072,12 +2081,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun adjustLyricsOffset(deltaMs: Long) {
         lyricsOffsetMs = (lyricsOffsetMs + deltaMs).coerceIn(-5000L, 5000L)
-        prefs.edit().putLong("lyrics_offset_ms", lyricsOffsetMs).apply()
+        val key = lyricsOffsetPrefKeyForTrack(currentTrackObj?.uri)
+        prefs.edit().putLong(key, lyricsOffsetMs).apply()
     }
 
     fun resetLyricsOffset() {
         lyricsOffsetMs = 0L
-        prefs.edit().putLong("lyrics_offset_ms", 0L).apply()
+        val key = lyricsOffsetPrefKeyForTrack(currentTrackObj?.uri)
+        prefs.edit().putLong(key, 0L).apply()
     }
 
     private fun connectController() {
@@ -2166,6 +2177,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     // Restore strictly in paused state (never auto-play on app cold launch!)
                     isPlaying = false
                     currentPosition = savedPos
+                    positionSampledAtMs = System.nanoTime() / 1_000_000.0
+                    positionDiscontinuity++
                     totalDuration = targetTrack.durationMs.coerceAtLeast(savedPos)
                 } catch (_: Exception) {}
                 isRestoringPersistedState = false
@@ -2502,13 +2515,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 reason: Int
             ) {
                 currentPosition = newPosition.positionMs.coerceAtLeast(0L)
+                positionSampledAtMs = System.nanoTime() / 1_000_000.0
+                positionDiscontinuity++
             }
         })
     }
 
     private fun updateCurrentTrackMetadata(track: TrackEntity, index: Int) {
+        val previousUri = currentTrackObj?.uri
         currentTrackObj = track
         currentTrackIndex = index
+        if (track.uri != previousUri) {
+            positionDiscontinuity++
+            val trackOffsetKey = lyricsOffsetPrefKeyForTrack(track.uri)
+            lyricsOffsetMs = (if (prefs.contains(trackOffsetKey)) {
+                prefs.getLong(trackOffsetKey, 0L)
+            } else {
+                prefs.getLong("lyrics_offset_ms", 0L)
+            }).coerceIn(-5000L, 5000L)
+        }
         trackTitle = track.title
         trackArtist = track.artist
         trackAlbum = track.album
@@ -2736,6 +2761,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             cancelOngoingTransitions()
             seekGraceUntilMs = SystemClock.elapsedRealtime() + 450L
             currentPosition = 0L
+            positionSampledAtMs = System.nanoTime() / 1_000_000.0
+            positionDiscontinuity++
             p.seekTo(0L)
             return
         }
@@ -2758,6 +2785,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 val target = (fraction.coerceIn(0f, 1f) * duration).toLong()
                 seekGraceUntilMs = SystemClock.elapsedRealtime() + 450L
                 currentPosition = target
+                positionSampledAtMs = System.nanoTime() / 1_000_000.0
+                positionDiscontinuity++
                 totalDuration = duration
                 if ((duration - target) > 3_000L) {
                     autoTriggerLockUri = null
@@ -4096,6 +4125,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 // Media3 prepara/arranca de forma asíncrona: marcar estado optimista hasta que onIsPlayingChanged confirme
                 optimisticPlayRequestedAtMs = SystemClock.elapsedRealtime()
                 currentPosition = clampedStartMs
+                positionSampledAtMs = System.nanoTime() / 1_000_000.0
+                positionDiscontinuity++
                 if (track.durationMs > 0L) {
                     totalDuration = track.durationMs
                 }
@@ -4123,6 +4154,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     applyEqualizerBandsToHardware()
                     optimisticPlayRequestedAtMs = SystemClock.elapsedRealtime()
                     currentPosition = clampedStartMs
+                    positionSampledAtMs = System.nanoTime() / 1_000_000.0
+                    positionDiscontinuity++
                     isPlaying = true
                     player.playWhenReady = true
                     player.play()
@@ -4237,6 +4270,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         if (isAppInForeground) {
                             if (now >= seekGraceUntilMs) {
                                 currentPosition = pos
+                                positionSampledAtMs = System.nanoTime() / 1_000_000.0
                             }
                             if (dur > 0L) {
                                 totalDuration = dur
@@ -4795,3 +4829,12 @@ internal fun shouldTriggerLaunchLibraryScan(
     cachedTrackCount: Int,
     forceRescanRequested: Boolean = false
 ): Boolean = forceRescanRequested || cachedTrackCount <= 0
+
+/**
+ * Pure JVM helper for per-track lyrics sync offset storage.
+ * Falls back to the global `"lyrics_offset_ms"` key when no track URI is active.
+ */
+internal fun lyricsOffsetPrefKeyForTrack(trackUri: String?): String {
+    val clean = trackUri?.trim().orEmpty()
+    return if (clean.isEmpty()) "lyrics_offset_ms" else "lyrics_offset_track_${clean.hashCode()}"
+}

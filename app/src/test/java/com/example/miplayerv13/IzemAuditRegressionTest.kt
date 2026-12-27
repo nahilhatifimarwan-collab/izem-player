@@ -25,6 +25,7 @@ import com.example.miplayerv13.components.ANALOG_CANDLE_FLAME_Y
 import com.example.miplayerv13.components.ANALOG_TONEARM_PIVOT_X
 import com.example.miplayerv13.components.ANALOG_TONEARM_PIVOT_Y
 import com.example.miplayerv13.components.AnimatedCoverStyle
+import com.example.miplayerv13.components.IzemLyricClock
 import com.example.miplayerv13.components.argbToHsv
 import com.example.miplayerv13.components.computeAnalogPlatterProjection
 import com.example.miplayerv13.components.computeAnimatedCoverTransform
@@ -67,6 +68,7 @@ import com.example.miplayerv13.service.SanitizingPlayerListener
 import com.example.miplayerv13.viewmodel.IzemQueueMutator
 import com.example.miplayerv13.viewmodel.OPTIMISTIC_PLAY_GRACE_MS
 import com.example.miplayerv13.viewmodel.inferArtistAndTitleFromStem
+import com.example.miplayerv13.viewmodel.lyricsOffsetPrefKeyForTrack
 import com.example.miplayerv13.viewmodel.resolveEffectivePlayingState
 import com.example.miplayerv13.viewmodel.sanitizePlaylistEntryTitle
 import com.example.miplayerv13.viewmodel.shouldPollPlaybackProgress
@@ -1655,6 +1657,109 @@ class IzemAuditRegressionTest {
         assertTrue(proguardText.contains("androidx.media3."))
         assertTrue(proguardText.contains("com.example.miplayerv13.widgets."))
         assertTrue(proguardText.contains("AccessibilitySafeComposeHost"))
+    }
+
+    @Test
+    fun izemLyricClock_zeroDriftOver60SecondsAt60Fps_andLearnsPlaybackRate() {
+        val clock = IzemLyricClock(startMs = 0L)
+        val dt = 1000.0 / 60.0 // 60 fps
+        var now = 0.0
+        var lastPoll = -500.0
+        var reportedMs = 0L
+        var sampledAt = 0.0
+        var displayed = 0L
+
+        // 60 seconds at 1.0x with 500ms polls
+        for (frame in 0 until 3600) {
+            now = frame * dt
+            if (now - lastPoll >= 500.0) {
+                lastPoll = now
+                reportedMs = now.toLong()
+                sampledAt = now
+            }
+            displayed = clock.frame(now, reportedMs, sampledAt, discontinuity = 1L)
+        }
+        val drift1x = kotlin.math.abs(displayed - now.toLong())
+        assertTrue("Expected < 25ms drift over 60s at 60fps, got ${drift1x}ms", drift1x < 25L)
+
+        // Learn 1.25x playback rate smoothly over 5 seconds
+        val fastClock = IzemLyricClock(startMs = 0L)
+        var fastNow = 0.0
+        var fastPoll = -500.0
+        var fastRep = 0L
+        var fastSample = 0.0
+        for (frame in 0 until 300) {
+            fastNow = frame * dt
+            if (fastNow - fastPoll >= 500.0) {
+                fastPoll = fastNow
+                fastRep = (fastNow * 1.25).toLong()
+                fastSample = fastNow
+            }
+            fastClock.frame(fastNow, fastRep, fastSample, discontinuity = 1L)
+        }
+        assertEquals(1.25, fastClock.learnedRate, 0.08)
+
+        // Single unannounced outlier must be ignored; announced discontinuity jumps cleanly
+        val beforeOutlier = fastClock.displayedMs.toLong()
+        val afterOutlier = fastClock.frame(fastNow + 16.0, 99_999L, fastNow + 16.0, discontinuity = 1L)
+        assertTrue("Single unannounced outlier should be held back", kotlin.math.abs(afterOutlier - beforeOutlier) < 120L)
+
+        val afterSeek = fastClock.frame(fastNow + 32.0, 12_000L, fastNow + 32.0, discontinuity = 2L)
+        assertEquals(12_000L, afterSeek)
+    }
+
+    @Test
+    fun lyricsOffsetPrefKeyForTrack_isolatesOffsetsPerTrack() {
+        val k1 = lyricsOffsetPrefKeyForTrack("content://media/external/audio/media/1")
+        val k2 = lyricsOffsetPrefKeyForTrack("content://media/external/audio/media/2")
+        assertTrue(k1 != k2)
+        assertTrue(k1.startsWith("lyrics_offset_track_"))
+        assertEquals("lyrics_offset_ms", lyricsOffsetPrefKeyForTrack(null))
+        assertEquals("lyrics_offset_ms", lyricsOffsetPrefKeyForTrack("   "))
+    }
+
+    @Test
+    fun bitChord112RealBackupFile_importsLowercasePrefTypesAndListeningBuckets() {
+        val json = """
+            {
+              "app": "bitchord",
+              "version": 1,
+              "versionName": "1.12",
+              "exportedAt": "2026-12-27T17:00:00Z",
+              "settings": {
+                "automix": { "type": "bool", "value": "true" },
+                "crossfadeSeconds": { "type": "int", "value": "7" },
+                "api_key": { "type": "string", "value": "never_import" }
+              },
+              "listening": [
+                {
+                  "month": "2026-12",
+                  "tracks": [
+                    {
+                      "id": "yt_abc123",
+                      "title": "Billie Jean",
+                      "artist": "Michael Jackson",
+                      "album": "Thriller",
+                      "ms": 588000,
+                      "plays": 2
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+        val res = IzemBackupManager.validateBackupJson(json)
+        assertTrue("Expected Valid BitChord-1.12 BackupFile, got $res", res is BackupValidationResult.Valid)
+        val summary = (res as BackupValidationResult.Valid).summary
+        assertEquals("BitChord", summary.sourceApp)
+        assertEquals(true, summary.dspSettings["dj_automix_enabled"])
+        assertEquals(7, summary.dspSettings["crossfade_sec"])
+        assertFalse(summary.studioSettings.containsKey("api_key"))
+        assertFalse(summary.dspSettings.containsKey("api_key"))
+        assertEquals(1, summary.historyEvents.size)
+        assertEquals("Billie Jean", summary.historyEvents[0].title)
+        assertEquals(588_000L, summary.historyEvents[0].listenedMs)
+        assertTrue(summary.historyEvents[0].timestampMs > 0L)
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

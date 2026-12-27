@@ -114,7 +114,7 @@ fun PlayerScreen(
     val context = LocalContext.current
     val view = LocalView.current
     val sfProFont = remember(context) { AppFonts.getSFPro(context) }
-    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
 
     val izemSettings = remember { IzemSettingsState(context) }
 
@@ -771,7 +771,7 @@ fun PlayerScreen(
                             },
                             activeAccent = activeAccent,
                             sfProFont = sfProFont,
-                            allowBackHandler = !showFullPlayer && !isSidebarExpanded && !showSearchOverlay && !showWrappedStoryScreen
+                            allowBackHandler = !canInterceptBack
                         )
                     }
                 }
@@ -1951,7 +1951,7 @@ fun PlayerScreen(
                                             .clickable {
                                                 speakerActive = !speakerActive
                                                 @Suppress("DEPRECATION")
-                                                audioManager.isSpeakerphoneOn = speakerActive
+                                                audioManager?.isSpeakerphoneOn = speakerActive
                                             }
                                             .padding(horizontal = 14.dp),
                                         verticalAlignment = Alignment.CenterVertically,

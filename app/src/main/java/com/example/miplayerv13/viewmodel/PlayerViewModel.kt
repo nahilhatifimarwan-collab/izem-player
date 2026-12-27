@@ -341,6 +341,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var totalDuration by mutableLongStateOf(0L)
         private set
+    @Volatile
+    private var seekGraceUntilMs: Long = 0L
+    @Volatile
+    private var sleepTimerFinishInFlight: Boolean = false
     var trackTitle by mutableStateOf("")
         private set
     var trackArtist by mutableStateOf("")
@@ -439,7 +443,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         optimisticPlayRequestedAtMs > 0L && (nowMs - optimisticPlayRequestedAtMs) < OPTIMISTIC_PLAY_GRACE_MS
 
     private fun resolveCommandPlayer(): Player? =
-        controller ?: MediaPlaybackService.instance?.player
+        MediaPlaybackService.instance?.player ?: controller
 
     private fun resolveLiveStatePlayer(): Player? =
         MediaPlaybackService.instance?.player ?: controller
@@ -500,11 +504,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 }
                 playbackState = snap.playbackState
                 if (isAppInForeground) {
-                    if (snap.positionMs > 0L || snap.mediaId != null) {
+                    if (now >= seekGraceUntilMs && (snap.positionMs > 0L || snap.mediaId != null)) {
                         currentPosition = snap.positionMs.coerceAtLeast(0L)
                     }
                     val fallbackDur = currentTrackObj?.durationMs ?: 0L
-                    val resolvedDur = maxOf(snap.durationMs, fallbackDur)
+                    val resolvedDur = if (snap.durationMs > 0L && snap.durationMs != androidx.media3.common.C.TIME_UNSET) {
+                        snap.durationMs
+                    } else fallbackDur
                     if (resolvedDur > 0L) {
                         totalDuration = resolvedDur
                     }
@@ -979,6 +985,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     }
             } catch (_: Exception) {}
         }
+        // Keep in-memory trackList, currentQueue & currentTrackObj immediately in sync
+        trackList = trackList.map { tr ->
+            if (sanitizePlaylistEntry(tr.title) == cleanTitle || tr.title == title) tr.copy(isFavorite = nowFav) else tr
+        }
+        currentQueue = currentQueue.map { tr ->
+            if (sanitizePlaylistEntry(tr.title) == cleanTitle || tr.title == title) tr.copy(isFavorite = nowFav) else tr
+        }
+        currentTrackObj?.let { active ->
+            if (sanitizePlaylistEntry(active.title) == cleanTitle || active.title == title) {
+                currentTrackObj = active.copy(isFavorite = nowFav)
+            }
+        }
         val activeClean = sanitizePlaylistEntry(trackTitle)
         if (cleanTitle == activeClean || title == trackTitle) {
             IzemWidgetHelper.updateAllWidgets(
@@ -1315,7 +1333,11 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         djTransitionJob?.cancel()
         crossfadeJob?.cancel()
         gaplessPauseJob?.cancel()
-        MediaPlaybackService.instance?.cancelActiveDjTransition()
+        MediaPlaybackService.instance?.cancelActiveDjTransition(
+            restoreSpeed = playbackSpeed,
+            restorePitch = playbackPitch,
+            restoreRepeatMode = if (isRepeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
+        )
         isCrossfading = false
     }
 
@@ -2241,7 +2263,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private fun applyPlaybackParameters(overrideSpeed: Float? = null) {
         try {
             val effSpeed = (overrideSpeed ?: playbackSpeed).coerceIn(0.25f, 2.50f)
-            controller?.playbackParameters = PlaybackParameters(effSpeed, playbackPitch)
+            resolveCommandPlayer()?.playbackParameters = PlaybackParameters(effSpeed, playbackPitch)
         } catch (_: Exception) {}
     }
 
@@ -2467,6 +2489,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         trackGenre = track.genre
         trackFormat = track.format
         trackAlbumArt = track.albumArtPath
+        val liveDur = resolveLiveStatePlayer()?.duration?.takeIf {
+            it > 0L && it != androidx.media3.common.C.TIME_UNSET
+        }
+        totalDuration = (liveDur ?: track.durationMs).coerceAtLeast(0L)
 
         // Show strictly cached real measurements or 0 ("No disponible") — never invent values!
         currentSampleRate = track.sampleRateHz
@@ -2662,7 +2688,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleRepeatOne() {
         isRepeatOne = !isRepeatOne
-        controller?.repeatMode = if (isRepeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
+        resolveCommandPlayer()?.repeatMode = if (isRepeatOne) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_ALL
     }
 
     fun playNext() {
@@ -2672,15 +2698,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         val currentInActive = activeList.indexOfFirst { it.uri == currentUri }
             .takeIf { it != -1 } ?: activeList.indexOfFirst { it.title == trackTitle }
         val nextIndex = if (currentInActive == -1) 0 else (currentInActive + 1) % activeList.size
-        playTrack(activeList[nextIndex], currentQueue)
+        playTrack(activeList[nextIndex], queue = null)
     }
 
     fun playPrevious() {
         val activeList = if (currentQueue.isNotEmpty()) currentQueue else filteredTrackList.ifEmpty { trackList }
         if (activeList.isEmpty()) return
-        val c = controller
-        if (c != null && c.currentPosition > 3500L) {
-            c.seekTo(0L)
+        val p = resolveCommandPlayer()
+        if (p != null && p.currentPosition > 3500L) {
+            cancelOngoingTransitions()
+            seekGraceUntilMs = SystemClock.elapsedRealtime() + 450L
+            currentPosition = 0L
+            p.seekTo(0L)
             return
         }
         val currentUri = currentTrackObj?.uri ?: ""
@@ -2688,20 +2717,25 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             .takeIf { it != -1 } ?: activeList.indexOfFirst { it.title == trackTitle }
         var prevIndex = currentInActive - 1
         if (prevIndex < 0) prevIndex = activeList.size - 1
-        playTrack(activeList[prevIndex], currentQueue)
+        playTrack(activeList[prevIndex], queue = null)
     }
 
     fun seekTo(fraction: Float) {
         val player = resolveCommandPlayer() ?: return
         try {
             cancelOngoingTransitions()
-            val duration = player.duration
-                .coerceAtLeast(totalDuration)
-                .coerceAtLeast(currentTrackObj?.durationMs ?: 0L)
+            val liveDur = player.duration.takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET }
+            val trackDur = (currentTrackObj?.durationMs ?: 0L).takeIf { it > 0L }
+            val duration = liveDur ?: trackDur ?: totalDuration
             if (duration > 0L) {
                 val target = (fraction.coerceIn(0f, 1f) * duration).toLong()
-                player.seekTo(target)
+                seekGraceUntilMs = SystemClock.elapsedRealtime() + 450L
                 currentPosition = target
+                totalDuration = duration
+                if ((duration - target) > 3_000L) {
+                    autoTriggerLockUri = null
+                }
+                player.seekTo(target)
                 savePlaybackSnapshot(force = true)
             }
         } catch (_: Exception) {}
@@ -4163,7 +4197,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     resolveLiveStatePlayer()?.let { p ->
                         val now = SystemClock.elapsedRealtime()
                         val pos = p.currentPosition.coerceAtLeast(0L)
-                        val dur = p.duration.coerceAtLeast(currentTrackObj?.durationMs ?: 0L)
+                        val liveDur = p.duration.takeIf { it > 0L && it != androidx.media3.common.C.TIME_UNSET }
+                        val dur = liveDur ?: (currentTrackObj?.durationMs ?: 0L).coerceAtLeast(0L)
                         val rawPlaying = p.isPlaying
                         if (rawPlaying) {
                             optimisticPlayRequestedAtMs = 0L
@@ -4173,8 +4208,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                             optimisticPlayRequestedAtMs = 0L
                         }
                         if (isAppInForeground) {
-                            currentPosition = pos
-                            totalDuration = dur
+                            if (now >= seekGraceUntilMs) {
+                                currentPosition = pos
+                            }
+                            if (dur > 0L) {
+                                totalDuration = dur
+                            }
                         }
                         playbackState = p.playbackState
                         val effectivePlaying = resolveEffectivePlayingState(
@@ -4229,7 +4268,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
                                 if (shouldFadeNow && dur > 3_000L && remainingTrackMs <= TRACK_END_FADE_DURATION_MS) {
                                     if (remainingTrackMs <= 180L) {
-                                        viewModelScope.launch { finishSleepTimerPause() }
+                                        if (!sleepTimerFinishInFlight) {
+                                            sleepTimerFinishInFlight = true
+                                            viewModelScope.launch {
+                                                try {
+                                                    finishSleepTimerPause()
+                                                } finally {
+                                                    sleepTimerFinishInFlight = false
+                                                }
+                                            }
+                                        }
                                     } else {
                                         val prog = (1f - (remainingTrackMs.toFloat() / TRACK_END_FADE_DURATION_MS.toFloat())).coerceIn(0f, 1f)
                                         val gain = computeAnalogFadeGain(prog)
@@ -4275,7 +4323,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                                     remainingMs in 1..triggerRemainingMs
                                 ) {
                                     autoTriggerLockUri = activeTrack.uri
-                                    playTrack(upcomingTrack, currentQueue, autoDjTrigger = true)
+                                    playTrack(upcomingTrack, queue = null, autoDjTrigger = true)
                                 }
                                 if (!isAppInForeground) {
                                     nextPollMs = if (remainingMs <= triggerRemainingMs + 6_000L) 85L else 320L

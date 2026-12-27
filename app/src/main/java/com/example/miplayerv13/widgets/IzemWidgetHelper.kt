@@ -305,22 +305,35 @@ object IzemWidgetHelper {
 
         saveTrackState(context, title, artist, artUri, isPlaying, album, year, format, isFavorite)
 
-        val appWidgetManager = AppWidgetManager.getInstance(context)
-        val compactIds = appWidgetManager.getAppWidgetIds(
-            ComponentName(context, IzemCompactWidgetProvider::class.java)
-        )
-        val mediumIds = appWidgetManager.getAppWidgetIds(
-            ComponentName(context, IzemMediumWidgetProvider::class.java)
-        )
-        val clockIds = appWidgetManager.getAppWidgetIds(
-            ComponentName(context, IzemTurntableClockWidgetProvider::class.java)
-        )
-        val turntable3dIds = appWidgetManager.getAppWidgetIds(
-            ComponentName(context, IzemTurntable3dWidgetProvider::class.java)
-        )
-        val appleGlassIds = appWidgetManager.getAppWidgetIds(
-            ComponentName(context, IzemAppleGlassWidgetProvider::class.java)
-        )
+        val appWidgetManager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: run {
+            onComplete()
+            return
+        }
+        val compactIds = runCatching {
+            appWidgetManager.getAppWidgetIds(
+                ComponentName(context, IzemCompactWidgetProvider::class.java)
+            )
+        }.getOrDefault(IntArray(0))
+        val mediumIds = runCatching {
+            appWidgetManager.getAppWidgetIds(
+                ComponentName(context, IzemMediumWidgetProvider::class.java)
+            )
+        }.getOrDefault(IntArray(0))
+        val clockIds = runCatching {
+            appWidgetManager.getAppWidgetIds(
+                ComponentName(context, IzemTurntableClockWidgetProvider::class.java)
+            )
+        }.getOrDefault(IntArray(0))
+        val turntable3dIds = runCatching {
+            appWidgetManager.getAppWidgetIds(
+                ComponentName(context, IzemTurntable3dWidgetProvider::class.java)
+            )
+        }.getOrDefault(IntArray(0))
+        val appleGlassIds = runCatching {
+            appWidgetManager.getAppWidgetIds(
+                ComponentName(context, IzemAppleGlassWidgetProvider::class.java)
+            )
+        }.getOrDefault(IntArray(0))
         if (compactIds.isEmpty() && mediumIds.isEmpty() && clockIds.isEmpty() && turntable3dIds.isEmpty() && appleGlassIds.isEmpty()) {
             onComplete()
             return

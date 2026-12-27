@@ -395,6 +395,11 @@ object CatalogDeduplicator {
         // Noticeable duration delta -> different master or edit!
         if (!durationsMatch(a.durationMs, b.durationMs)) return false
 
+        // Distinct formats (e.g., FLAC vs MP3) must never be merged as duplicates across MediaStore/SAF
+        val sameFormat = a.format.equals(b.format, ignoreCase = true) ||
+            a.format.isBlank() || b.format.isBlank()
+        if (!sameFormat) return false
+
         // Distinct file sizes (when both known and format matches) -> distinct quality/rip!
         if (a.format.equals(b.format, ignoreCase = true) &&
             a.fileSizeBytes > 0L && b.fileSizeBytes > 0L &&

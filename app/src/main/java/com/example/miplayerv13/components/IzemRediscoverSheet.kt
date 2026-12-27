@@ -193,20 +193,36 @@ fun IzemRediscoverSheet(
                         }
                     }
 
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(rediscoverPicks, key = { "redisc_${it.uri}" }) { track ->
-                            RediscoverTrackRow(
-                                track = track,
-                                metaRight = track.format.uppercase().ifBlank { "AUDIO" },
-                                sfProFont = sfProFont,
-                                onClick = {
-                                    onPlayTrack(track, rediscoverPicks)
-                                    onDismiss()
-                                }
+                    if (rediscoverPicks.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (isSpanish) "Aún no hay canciones olvidadas en tu biblioteca." else "No forgotten gems found in your library yet.",
+                                color = colors.textMuted,
+                                fontFamily = sfProFont,
+                                fontSize = 13.sp
                             )
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(rediscoverPicks, key = { "redisc_${it.uri}" }) { track ->
+                                RediscoverTrackRow(
+                                    track = track,
+                                    metaRight = track.format.uppercase().ifBlank { "AUDIO" },
+                                    sfProFont = sfProFont,
+                                    onClick = {
+                                        onPlayTrack(track, rediscoverPicks)
+                                        onDismiss()
+                                    }
+                                )
+                            }
                         }
                     }
                 } else {

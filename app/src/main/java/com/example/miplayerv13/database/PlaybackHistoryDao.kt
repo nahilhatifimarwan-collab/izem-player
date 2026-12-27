@@ -87,13 +87,13 @@ interface PlaybackHistoryDao {
     )
     fun getDailyStatsSince(sinceMs: Long): List<DailyListeningStat>
 
-    @Query("SELECT title AS name, COUNT(*) AS count, SUM(listenedMs) AS totalTimeMs FROM playback_history GROUP BY title ORDER BY totalTimeMs DESC LIMIT :limit")
+    @Query("SELECT title AS name, SUM(CASE WHEN countsAsPlay = 1 THEN 1 ELSE 0 END) AS count, SUM(listenedMs) AS totalTimeMs FROM playback_history WHERE listenedMs > 0 GROUP BY title HAVING SUM(CASE WHEN countsAsPlay = 1 THEN 1 ELSE 0 END) > 0 ORDER BY totalTimeMs DESC, count DESC LIMIT :limit")
     fun getTopTracks(limit: Int): List<TopItemStat>
 
-    @Query("SELECT artist AS name, COUNT(*) AS count, SUM(listenedMs) AS totalTimeMs FROM playback_history WHERE artist != 'Artista desconocido' AND artist != '' GROUP BY artist ORDER BY totalTimeMs DESC LIMIT :limit")
+    @Query("SELECT artist AS name, SUM(CASE WHEN countsAsPlay = 1 THEN 1 ELSE 0 END) AS count, SUM(listenedMs) AS totalTimeMs FROM playback_history WHERE artist != 'Artista desconocido' AND artist != '' AND listenedMs > 0 GROUP BY artist HAVING SUM(CASE WHEN countsAsPlay = 1 THEN 1 ELSE 0 END) > 0 ORDER BY totalTimeMs DESC, count DESC LIMIT :limit")
     fun getTopArtists(limit: Int): List<TopItemStat>
 
-    @Query("SELECT album AS name, COUNT(*) AS count, SUM(listenedMs) AS totalTimeMs FROM playback_history WHERE album != 'Álbum local' AND album != '' GROUP BY album ORDER BY totalTimeMs DESC LIMIT :limit")
+    @Query("SELECT album AS name, SUM(CASE WHEN countsAsPlay = 1 THEN 1 ELSE 0 END) AS count, SUM(listenedMs) AS totalTimeMs FROM playback_history WHERE album != 'Álbum local' AND album != '' AND listenedMs > 0 GROUP BY album HAVING SUM(CASE WHEN countsAsPlay = 1 THEN 1 ELSE 0 END) > 0 ORDER BY totalTimeMs DESC, count DESC LIMIT :limit")
     fun getTopAlbums(limit: Int): List<TopItemStat>
 
     @Query("DELETE FROM playback_history")

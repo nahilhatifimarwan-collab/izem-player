@@ -88,6 +88,10 @@ class MediaPlaybackService : MediaSessionService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             publishPlaybackSnapshot(activeDeck)
             IzemWidgetHelper.updateAllWidgets(this@MediaPlaybackService)
+            IzemLockScreenOverlayService.sync(
+                this@MediaPlaybackService,
+                getSharedPreferences("izem_studio_prefs", MODE_PRIVATE).getBoolean("lock_screen_overlay_enabled", false)
+            )
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -101,6 +105,10 @@ class MediaPlaybackService : MediaSessionService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             publishPlaybackSnapshot(activeDeck)
             IzemWidgetHelper.updateAllWidgets(this@MediaPlaybackService)
+            IzemLockScreenOverlayService.sync(
+                this@MediaPlaybackService,
+                getSharedPreferences("izem_studio_prefs", MODE_PRIVATE).getBoolean("lock_screen_overlay_enabled", false)
+            )
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -274,7 +282,11 @@ class MediaPlaybackService : MediaSessionService() {
     val player: Player?
         get() = mediaSession?.player
 
-    fun cancelActiveDjTransition() {
+    fun cancelActiveDjTransition(
+        restoreSpeed: Float = 1f,
+        restorePitch: Float = 1f,
+        restoreRepeatMode: Int? = null
+    ) {
         transitionEpoch.incrementAndGet()
         try {
             standbyDeck?.let { deck ->
@@ -282,10 +294,18 @@ class MediaPlaybackService : MediaSessionService() {
                 deck.stop()
                 deck.clearMediaItems()
                 deck.volume = 0f
+                deck.playbackParameters = PlaybackParameters.DEFAULT
             }
             activeFilter.resetNeutral()
             standbyFilter.resetNeutral()
             activeDeck.volume = 1f
+            activeDeck.playbackParameters = PlaybackParameters(
+                restoreSpeed.coerceIn(0.25f, 2.5f),
+                restorePitch.coerceIn(0.25f, 2.5f)
+            )
+            if (restoreRepeatMode != null) {
+                activeDeck.repeatMode = restoreRepeatMode
+            }
         } catch (_: Exception) {}
         DjVisualFeed.clear()
     }
@@ -359,42 +379,40 @@ class MediaPlaybackService : MediaSessionService() {
         val preservedRepeatMode = outDeck.repeatMode
         val preservedShuffle = outDeck.shuffleModeEnabled
 
-        // Lock outgoing deck BEFORE async analysis/buffering so it cannot auto-advance and double-play
+        // Keep outgoing deck's queue intact (never destructively removeMediaItems before handoff!);
+        // only disable repeat temporarily so outDeck won't loop during blend
         outDeck.repeatMode = Player.REPEAT_MODE_OFF
-        val curOutIdx = outDeck.currentMediaItemIndex
-        if (curOutIdx >= 0 && outDeck.mediaItemCount > curOutIdx + 1) {
-            runCatching { outDeck.removeMediaItems(curOutIdx + 1, outDeck.mediaItemCount) }
-        }
 
         val inDeck = ensureStandbyDeck()
         val outFilt = activeFilter
         val inFilt = standbyFilter
 
-        // Kick off or read cached BitChord-style head/tail PCM analysis off the main thread
+        // Sequential analysis avoids mutex starvation between outgoing & incoming jobs
         var outAnalysis: DjTrackAnalysis? = DjTrackAnalyzer.getCached(outgoingUri)
         var inAnalysis: DjTrackAnalysis? = DjTrackAnalyzer.getCached(incomingUri)
-        if (outAnalysis == null || inAnalysis == null) {
-            coroutineScope {
-                val outJob = if (outAnalysis == null && outgoingUri.isNotBlank()) {
-                    async(Dispatchers.IO) {
-                        withTimeoutOrNull(550L) {
-                            DjTrackAnalyzer.analyzeTrack(this@MediaPlaybackService, outgoingUri, outgoingDurationMs)
-                        }
-                    }
-                } else null
-                val inJob = if (inAnalysis == null && incomingUri.isNotBlank()) {
-                    async(Dispatchers.IO) {
-                        withTimeoutOrNull(650L) {
-                            DjTrackAnalyzer.analyzeTrack(this@MediaPlaybackService, incomingUri, incomingDurationMs)
-                        }
-                    }
-                } else null
-                outAnalysis = outJob?.await() ?: outAnalysis
-                inAnalysis = inJob?.await() ?: inAnalysis
+        if (outAnalysis == null && outgoingUri.isNotBlank()) {
+            outAnalysis = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(1_600L) {
+                    DjTrackAnalyzer.analyzeTrack(this@MediaPlaybackService, outgoingUri, outgoingDurationMs)
+                }
+            }
+        }
+        if (transitionEpoch.get() != myEpoch) {
+            outDeck.repeatMode = preservedRepeatMode
+            return@withContext
+        }
+        if (inAnalysis == null && incomingUri.isNotBlank()) {
+            inAnalysis = withContext(Dispatchers.IO) {
+                withTimeoutOrNull(1_600L) {
+                    DjTrackAnalyzer.analyzeTrack(this@MediaPlaybackService, incomingUri, incomingDurationMs)
+                }
             }
         }
 
-        if (transitionEpoch.get() != myEpoch) return@withContext
+        if (transitionEpoch.get() != myEpoch) {
+            outDeck.repeatMode = preservedRepeatMode
+            return@withContext
+        }
 
         val outBpm = outAnalysis?.bpm ?: 0f
         val inBpm = inAnalysis?.bpm ?: 0f
@@ -498,12 +516,17 @@ class MediaPlaybackService : MediaSessionService() {
                 outFilt.setCutoffs(outLp, outHp)
                 inFilt.setCutoffs(inLp, inHp)
 
-                // Smoothly ease tempo back toward userSpeed in final 40% of blend
-                if (beatMatchRate != 1f) {
-                    val easeT = ((p - 0.60f) / 0.40f).coerceIn(0f, 1f)
-                    val curRate = beatMatchRate + (1f - beatMatchRate) * easeT
+                // BitChord-style symmetric dual-deck BPM tempo matching (preserves userPitch)
+                val (outTempoRate, inTempoRate) = DjMixCurve.computeSymmetricBeatMatchRates(outBpm, inBpm, p)
+                if (outTempoRate != 1f || inTempoRate != 1f) {
+                    if (!handedOff) {
+                        outDeck.playbackParameters = PlaybackParameters(
+                            (userSpeed * outTempoRate).coerceIn(0.25f, 2.5f),
+                            userPitch
+                        )
+                    }
                     inDeck.playbackParameters = PlaybackParameters(
-                        (userSpeed * curRate).coerceIn(0.25f, 2.5f),
+                        (userSpeed * inTempoRate).coerceIn(0.25f, 2.5f),
                         userPitch
                     )
                 }
@@ -574,6 +597,7 @@ class MediaPlaybackService : MediaSessionService() {
                 outDeck.stop()
                 outDeck.clearMediaItems()
                 outDeck.volume = 0f
+                outDeck.playbackParameters = PlaybackParameters(userSpeed, userPitch)
                 outFilt.resetNeutral()
                 inFilt.resetNeutral()
                 inDeck.volume = 1f

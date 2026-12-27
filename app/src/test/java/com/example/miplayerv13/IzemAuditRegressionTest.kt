@@ -51,6 +51,7 @@ import com.example.miplayerv13.data.LinerNotesSource
 import com.example.miplayerv13.data.MoodPlaylistGenerator
 import com.example.miplayerv13.data.OnlineMetadataEnricher
 import com.example.miplayerv13.data.RediscoverEngine
+import com.example.miplayerv13.service.shouldShowLockScreenOverlay
 import com.example.miplayerv13.utils.resolveEffectiveLanguageTag
 import com.example.miplayerv13.data.PlaylistEnergyArc
 import com.example.miplayerv13.data.WrappedPeriod
@@ -1391,6 +1392,47 @@ class IzemAuditRegressionTest {
         assertEquals(1, RediscoverEngine.resolveCoverSwipeAction(-140f, 90f))
         assertEquals(-1, RediscoverEngine.resolveCoverSwipeAction(140f, 90f))
         assertEquals(0, RediscoverEngine.resolveCoverSwipeAction(30f, 90f))
+    }
+
+    @Test
+    fun djSymmetricBeatMatch_rampsBothDecksWithin12PercentAndRecoversToOne() {
+        val (outStart, inStart) = com.example.miplayerv13.audio.DjMixCurve.computeSymmetricBeatMatchRates(120f, 110f, 0f)
+        assertEquals(1.0f, outStart, 0.01f)
+        assertEquals(120f / 110f, inStart, 0.01f)
+
+        val (outMid, inMid) = com.example.miplayerv13.audio.DjMixCurve.computeSymmetricBeatMatchRates(120f, 110f, 0.55f)
+        assertEquals(outMid * 120f, inMid * 110f, 1.0f)
+
+        val (_, inEnd) = com.example.miplayerv13.audio.DjMixCurve.computeSymmetricBeatMatchRates(120f, 110f, 1.0f)
+        assertEquals(1.0f, inEnd, 0.01f)
+
+        val (outFar, inFar) = com.example.miplayerv13.audio.DjMixCurve.computeSymmetricBeatMatchRates(120f, 80f, 0.5f)
+        assertEquals(1.0f, outFar, 0.001f)
+        assertEquals(1.0f, inFar, 0.001f)
+    }
+
+    @Test
+    fun deduplicator_neverDeletesFlacVsMp3AcrossSchemes() {
+        val flac = sampleTrack("content://com.android.providers.downloads/billie", "Billie Jean", "Thriller").copy(
+            format = "FLAC",
+            durationMs = 294_000L,
+            fileSizeBytes = 38_000_000L
+        )
+        val mp3 = sampleTrack("content://media/external/audio/media/42", "Billie Jean", "Thriller").copy(
+            format = "MP3",
+            durationMs = 294_000L,
+            fileSizeBytes = 7_000_000L
+        )
+        assertFalse(CatalogDeduplicator.isLikelySameFileDuplicate(flac, mp3))
+    }
+
+    @Test
+    fun lockScreenOverlayGuard_requiresAllConditions() {
+        assertTrue(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = true, isKeyguardLocked = true, isPlaying = true))
+        assertFalse(shouldShowLockScreenOverlay(enabled = false, hasOverlayPermission = true, isKeyguardLocked = true, isPlaying = true))
+        assertFalse(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = false, isKeyguardLocked = true, isPlaying = true))
+        assertFalse(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = true, isKeyguardLocked = false, isPlaying = true))
+        assertFalse(shouldShowLockScreenOverlay(enabled = true, hasOverlayPermission = true, isKeyguardLocked = true, isPlaying = false))
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

@@ -286,8 +286,8 @@ object DjMixCurve {
     }
 
     /**
-     * Returns matched tempo multiplier if within ±8% tolerance (supporting half/double octave fold),
-     * or `null` when tempi cannot be beatmatched cleanly.
+     * Returns matched tempo multiplier if within ±12% tolerance (supporting half/double octave fold),
+     * or `null` when tempi cannot be beatmatched cleanly (BitChord-grade beatmatch policy).
      */
     fun findCompatibleBeatMatchRate(outgoingBpm: Float, incomingBpm: Float): Float? {
         if (outgoingBpm !in 55f..195f || incomingBpm !in 55f..195f) return null
@@ -295,7 +295,36 @@ object DjMixCurve {
         val bestRatio = candidates
             .map { eff -> outgoingBpm / eff }
             .minByOrNull { abs(1f - it) } ?: return null
-        return bestRatio.takeIf { it in 0.92f..1.08f }
+        return bestRatio.takeIf { it in 0.88f..1.12f }
+    }
+
+    /**
+     * BitChord-style symmetric dual-deck BPM tempo ramp:
+     * returns `(outgoingSpeedMultiplier, incomingSpeedMultiplier)` at blend progress `p` in `0..1`.
+     * - Compatible tempi (±12% with octave fold): outgoing eases from `1.0` toward the geometric
+     *   midpoint BPM during `0..0.55`, while incoming locks to outgoing's live BPM and eases
+     *   smoothly back to `1.0` during `0.55..1.0`.
+     * - Incompatible tempi: both stay at `1.0f`.
+     */
+    fun computeSymmetricBeatMatchRates(
+        outgoingBpm: Float,
+        incomingBpm: Float,
+        progress: Float
+    ): Pair<Float, Float> {
+        val ratio = findCompatibleBeatMatchRate(outgoingBpm, incomingBpm) ?: return 1f to 1f
+        val p = progress.coerceIn(0f, 1f)
+        val halfShiftIn = sqrt(ratio.toDouble()).toFloat()
+        val halfShiftOut = (1f / halfShiftIn).coerceIn(0.90f, 1.10f)
+        val outRampT = (p / 0.55f).coerceIn(0f, 1f)
+        val outRate = 1f + (halfShiftOut - 1f) * outRampT
+        val inRate = if (p <= 0.55f) {
+            (ratio * outRate).coerceIn(0.88f, 1.12f)
+        } else {
+            val recoverT = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            val startAtHandoff = (ratio * halfShiftOut).coerceIn(0.88f, 1.12f)
+            startAtHandoff + (1f - startAtHandoff) * recoverT
+        }
+        return outRate.coerceIn(0.90f, 1.10f) to inRate.coerceIn(0.88f, 1.12f)
     }
 
     /**
@@ -497,8 +526,15 @@ object DjTrackAnalyzer {
                     format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 8)
                 } else 2
 
-                // Decode head window (0..18s) for BPM + Cue-In + waveform
-                val headRms = decodeEnergyFrames(extractor, format, sampleRate, channels, 0L, 18_000L)
+                // Decode head window (0..10s) for accurate Cue-In
+                val headRms = decodeEnergyFrames(extractor, format, sampleRate, channels, 0L, 10_000L)
+                currentCoroutineContext().ensureActive()
+
+                // Decode musical body window (22% into track, 22s span) for accurate BPM (skips beatless intros)
+                val bodyStartMs = if (durMs > 38_000L) (durMs * 22L / 100L).coerceAtMost(durMs - 24_000L) else 0L
+                val bodyRms = if (durMs > 28_000L) {
+                    decodeEnergyFrames(extractor, format, sampleRate, channels, bodyStartMs, 22_000L)
+                } else headRms
                 currentCoroutineContext().ensureActive()
 
                 // Decode tail window (last 14s) for true FadeOutEnd (skipping dead outro silence)
@@ -509,7 +545,7 @@ object DjTrackAnalyzer {
                 currentCoroutineContext().ensureActive()
 
                 val frameStepMs = 20f
-                val peakRms = (headRms + tailRms).maxOrNull()?.coerceAtLeast(1e-5f) ?: 0.25f
+                val peakRms = (headRms + bodyRms + tailRms).maxOrNull()?.coerceAtLeast(1e-5f) ?: 0.25f
                 val silenceThresh = maxOf(0.004f, peakRms * 0.03f)
 
                 var firstActiveIdx = 0
@@ -535,9 +571,10 @@ object DjTrackAnalyzer {
                     candidateEnd.coerceAtLeast(durMs - 9_000L)
                 } else durMs
 
-                val bpm = estimateBpmFromRms(headRms, frameStepMs)
-                val waveform = downsampleBars(headRms, 28)
-                val avgRms = if (headRms.isEmpty()) 0.2f else headRms.average().toFloat().coerceAtLeast(1e-4f)
+                val bpm = estimateBpmFromRms(bodyRms, frameStepMs).takeIf { it > 0f }
+                    ?: estimateBpmFromRms(headRms, frameStepMs)
+                val waveform = downsampleBars(if (bodyRms.size >= 28) bodyRms else headRms, 28)
+                val avgRms = if (bodyRms.isEmpty()) 0.2f else bodyRms.average().toFloat().coerceAtLeast(1e-4f)
                 val energyDb = (20.0 * log10(avgRms.toDouble())).toFloat().coerceIn(-60f, 0f)
 
                 val result = DjTrackAnalysis(

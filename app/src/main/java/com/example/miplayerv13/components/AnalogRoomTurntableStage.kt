@@ -578,15 +578,13 @@ private fun rememberCachedAnalogTrackVisuals(
         val prev = cache
         cache = nextCache
         if (prev.easelCoverBmp != null && prev.easelCoverBmp !== nextCache.easelCoverBmp) {
+            // Wait 2 render frames so HWUI finishes drawing previous bitmap before recycling
+            withFrameNanos { }
+            withFrameNanos { }
             prev.recycleAll()
         }
     }
 
-    DisposableEffect(Unit) {
-        onDispose {
-            cache.recycleAll()
-        }
-    }
     return cache
 }
 
@@ -618,9 +616,10 @@ private fun AnalogRoomTurntableCanvas(
     durationProvider: () -> Long = { 0L },
     onSeekTo: (Float) -> Unit = {},
     onTogglePlay: () -> Unit,
+    onPreviousTrack: (() -> Unit)? = null,
+    onNextTrack: (() -> Unit)? = null,
+    onDoubleTapFavorite: (() -> Unit)? = null,
     onInspectEaselCover: (() -> Unit)? = null,
-    onCaptureSnapshot: (() -> Unit)? = null,
-    onOpenCastToTv: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -741,22 +740,33 @@ private fun AnalogRoomTurntableCanvas(
         }
     }
 
+    val currentOnPrevTrack by rememberUpdatedState(onPreviousTrack)
+    val currentOnNextTrack by rememberUpdatedState(onNextTrack)
+    val currentOnDoubleTapFav by rememberUpdatedState(onDoubleTapFavorite)
+    var lastTapUpMs by remember { mutableLongStateOf(0L) }
+
     Box(
         modifier = modifier
             .onSizeChanged { stageSize = it }
             .pointerInput(platterProj, stageSize) {
                 val slop = viewConfig.touchSlop
+                val longPressMs = viewConfig.longPressTimeoutMillis
+                val doubleTapMs = viewConfig.doubleTapTimeoutMillis
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    val downTimeMs = System.currentTimeMillis()
                     val dxNorm = (down.position.x - platterProj.centerX) / (platterProj.diameterPx * 0.58f).coerceAtLeast(1f)
                     val dyNorm = (down.position.y - platterProj.centerY) / (platterProj.diameterPx * platterProj.scaleY * 0.72f).coerceAtLeast(1f)
                     val insidePlatter = hypot(dxNorm, dyNorm) <= 1.18f
                     val durMs = currentDurProvider()
 
+                    // Anchor progress fraction ONCE at gesture down so scrubbing never drifts while playing
+                    val anchorFrac = if (durMs > 0L) (currentPosProvider().toFloat() / durMs.toFloat()).coerceIn(0f, 1f) else 0f
                     var totalDragX = 0f
                     var totalMove = 0f
                     var isScratching = false
-                    var pendingFrac = if (durMs > 0L) (currentPosProvider().toFloat() / durMs.toFloat()).coerceIn(0f, 1f) else 0f
+                    var isSwiping = false
+                    var pendingFrac = anchorFrac
                     var lastHapticStep = (pendingFrac * 24f).toInt()
 
                     while (true) {
@@ -767,15 +777,18 @@ private fun AnalogRoomTurntableCanvas(
                         totalMove += hypot(delta.x, delta.y)
                         totalDragX += delta.x
 
-                        if (!isScratching && insidePlatter && durMs > 0L && totalMove > slop) {
-                            isScratching = true
-                            IzemHaptics.tick(context)
+                        if (!isScratching && !isSwiping && totalMove > slop) {
+                            if (insidePlatter && durMs > 0L) {
+                                isScratching = true
+                                IzemHaptics.tick(context)
+                            } else {
+                                isSwiping = true
+                            }
                         }
                         if (isScratching) {
                             ch.consume()
                             val dragSpan = (stageSize.width * 0.65f).coerceAtLeast(180f)
-                            val baseFrac = if (durMs > 0L) (currentPosProvider().toFloat() / durMs.toFloat()).coerceIn(0f, 1f) else 0f
-                            pendingFrac = (baseFrac + totalDragX / dragSpan).coerceIn(0f, 1f)
+                            pendingFrac = (anchorFrac + totalDragX / dragSpan).coerceIn(0f, 1f)
                             touchSpinOffsetDeg.floatValue = (totalDragX * 0.42f).coerceIn(-120f, 120f)
                             val step = (pendingFrac * 24f).toInt()
                             if (step != lastHapticStep) {
@@ -786,15 +799,35 @@ private fun AnalogRoomTurntableCanvas(
                     }
 
                     touchSpinOffsetDeg.floatValue = 0f
+                    val heldMs = System.currentTimeMillis() - downTimeMs
                     if (isScratching) {
                         currentOnSeek(pendingFrac)
+                    } else if (isSwiping) {
+                        val action = RediscoverEngine.resolveCoverSwipeAction(totalDragX, 90f)
+                        if (action == 1 && currentOnNextTrack != null) {
+                            IzemHaptics.tick(context)
+                            currentOnNextTrack?.invoke()
+                        } else if (action == -1 && currentOnPrevTrack != null) {
+                            IzemHaptics.tick(context)
+                            currentOnPrevTrack?.invoke()
+                        }
                     } else if (totalMove <= slop * 1.4f) {
                         val inspect = currentOnInspectEasel
-                        if (inspect != null && isPointInsideQuad(down.position.x, down.position.y, easelQuad)) {
-                            IzemHaptics.tick(context)
+                        if (heldMs >= longPressMs && inspect != null) {
+                            IzemHaptics.click(context)
                             inspect()
+                        } else if (currentOnDoubleTapFav != null && (downTimeMs - lastTapUpMs) in 40L..doubleTapMs) {
+                            lastTapUpMs = 0L
+                            IzemHaptics.click(context)
+                            currentOnDoubleTapFav?.invoke()
                         } else {
-                            currentOnTogglePlay()
+                            lastTapUpMs = System.currentTimeMillis()
+                            if (inspect != null && isPointInsideQuad(down.position.x, down.position.y, easelQuad)) {
+                                IzemHaptics.tick(context)
+                                inspect()
+                            } else {
+                                currentOnTogglePlay()
+                            }
                         }
                     }
                 }
@@ -1170,6 +1203,13 @@ fun AnalogRoomPortraitPlayer(
         drawRect(atmosphereBottom)
         drawContent()
     }
+    var showHeartBurst by remember { mutableStateOf(false) }
+    LaunchedEffect(showHeartBurst) {
+        if (showHeartBurst) {
+            kotlinx.coroutines.delay(650L)
+            showHeartBurst = false
+        }
+    }
 
     Box(
         modifier = modifier
@@ -1201,6 +1241,12 @@ fun AnalogRoomPortraitPlayer(
                 onTogglePlay = {
                     IzemHaptics.click(context)
                     onTogglePlay()
+                },
+                onPreviousTrack = onPreviousTrack,
+                onNextTrack = onNextTrack,
+                onDoubleTapFavorite = {
+                    onToggleFavorite()
+                    showHeartBurst = true
                 },
                 onInspectEaselCover = onInspectEaselCover,
                 modifier = Modifier
@@ -1249,55 +1295,12 @@ fun AnalogRoomPortraitPlayer(
             // Espacio para el chrome superior flotante
             Spacer(modifier = Modifier.height(50.dp))
 
-            // Zona central despejada con gestos táctiles (#15):
-            // Deslizar izq/der -> siguiente/anterior · Doble toque -> favorito · Pulsación larga -> libreto 3D
-            var showHeartBurst by remember { mutableStateOf(false) }
-            LaunchedEffect(showHeartBurst) {
-                if (showHeartBurst) {
-                    kotlinx.coroutines.delay(650L)
-                    showHeartBurst = false
-                }
-            }
+            // Zona central despejada: todos los gestos (toque, caballete, plato, swipe, doble toque, long-press)
+            // se manejan en AnalogRoomTurntableCanvas sin bloquearse entre hermanos
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .pointerInput(Unit) {
-                        var totalDrag = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { totalDrag = 0f },
-                            onDragEnd = {
-                                val action = RediscoverEngine.resolveCoverSwipeAction(totalDrag, 90f)
-                                if (action == 1) {
-                                    IzemHaptics.tick(context)
-                                    onNextTrack()
-                                } else if (action == -1) {
-                                    IzemHaptics.tick(context)
-                                    onPreviousTrack()
-                                }
-                                totalDrag = 0f
-                            },
-                            onDragCancel = { totalDrag = 0f },
-                            onHorizontalDrag = { _, dragAmount ->
-                                totalDrag += dragAmount
-                            }
-                        )
-                    }
-                    .pointerInput(onInspectEaselCover) {
-                        detectTapGestures(
-                            onDoubleTap = {
-                                IzemHaptics.click(context)
-                                onToggleFavorite()
-                                showHeartBurst = true
-                            },
-                            onLongPress = {
-                                if (onInspectEaselCover != null) {
-                                    IzemHaptics.click(context)
-                                    onInspectEaselCover()
-                                }
-                            }
-                        )
-                    },
+                    .weight(1f),
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.animation.AnimatedVisibility(

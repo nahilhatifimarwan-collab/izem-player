@@ -653,6 +653,37 @@ fun EditorialSettingsScreen(
                             onCheckedChange = { settings.updateWarmLampMode(it) },
                             sfProFont = sfProFont
                         )
+                        SettingsInsetDivider()
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.Lock,
+                            iconBg = Color(0xFF475569),
+                            title = "Lock screen player (Overlay)",
+                            subtitle = "Display controls over lock screen using 'Display over other apps'",
+                            checked = settings.lockScreenOverlayEnabled,
+                            onCheckedChange = { wantEnable ->
+                                if (wantEnable) {
+                                    val canDraw = runCatching {
+                                        android.provider.Settings.canDrawOverlays(context)
+                                    }.getOrDefault(false)
+                                    if (!canDraw) {
+                                        runCatching {
+                                            val permIntent = android.content.Intent(
+                                                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                                Uri.parse("package:${context.packageName}")
+                                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                            context.startActivity(permIntent)
+                                        }
+                                    } else {
+                                        settings.updateLockScreenOverlayEnabled(true)
+                                        com.example.miplayerv13.service.IzemLockScreenOverlayService.sync(context, true)
+                                    }
+                                } else {
+                                    settings.updateLockScreenOverlayEnabled(false)
+                                    com.example.miplayerv13.service.IzemLockScreenOverlayService.sync(context, false)
+                                }
+                            },
+                            sfProFont = sfProFont
+                        )
                     }
                 }
 
@@ -2148,13 +2179,31 @@ private fun IzemCustomHexColorPickerCard(
     sfProFont: FontFamily
 ) {
     val colors = IzemTheme.colors
-    val parsedArgb = remember(currentHex) { parseHexColorArgb(currentHex) ?: 0xFF38BDF8L }
-    var hexInput by remember(currentHex) { mutableStateOf(currentHex.uppercase()) }
-    var hue by remember(currentHex) { mutableFloatStateOf(argbToHsv(parsedArgb).first) }
-    var sat by remember(currentHex) { mutableFloatStateOf(argbToHsv(parsedArgb).second) }
-    var value by remember(currentHex) { mutableFloatStateOf(argbToHsv(parsedArgb).third.coerceIn(0.20f, 1f)) }
-    val isHexValid = remember(hexInput) { parseHexColorArgb(hexInput) != null }
-    val previewColor = remember(hue, sat, value) { Color(hsvToRgbArgb(hue, sat, value)) }
+    var lastEmittedHex by remember { mutableStateOf(currentHex.uppercase()) }
+    val initialArgb = remember { parseHexColorArgb(currentHex) ?: 0xFF38BDF8L }
+    val initialHsv = remember { argbToHsv(initialArgb) }
+    var hexInput by remember { mutableStateOf(currentHex.uppercase()) }
+    var hue by remember { mutableFloatStateOf(initialHsv.first) }
+    var sat by remember { mutableFloatStateOf(initialHsv.second) }
+    var value by remember { mutableFloatStateOf(initialHsv.third.coerceIn(0.20f, 1f)) }
+    val parsedArgb = remember(hue, sat, value) { hsvToRgbArgb(hue, sat, value) }
+
+    // Sync only on EXTERNAL changes to currentHex (fixes Hue slider snapping to 0° on #FFFFFF & mid-typing rewrite!)
+    LaunchedEffect(currentHex) {
+        val norm = currentHex.uppercase()
+        if (norm != lastEmittedHex) {
+            val extArgb = parseHexColorArgb(norm) ?: return@LaunchedEffect
+            val hsv = argbToHsv(extArgb)
+            hexInput = norm
+            lastEmittedHex = norm
+            if (hsv.second > 0.01f) hue = hsv.first
+            sat = hsv.second
+            value = hsv.third.coerceIn(0.20f, 1f)
+        }
+    }
+
+    val isHexValid = remember(hexInput) { hexInput.length == 7 && parseHexColorArgb(hexInput) != null }
+    val previewColor = remember(hue, sat, value) { Color(parsedArgb) }
     val presets = remember {
         listOf("#FFFFFF", "#FF3B30", "#38BDF8", "#10B981", "#A855F7", "#F59E0B", "#EC4899", "#D4AF37")
     }
@@ -2185,13 +2234,18 @@ private fun IzemCustomHexColorPickerCard(
                 onValueChange = { raw ->
                     val filtered = raw.uppercase().filter { it == '#' || it in '0'..'9' || it in 'A'..'F' }.take(7)
                     hexInput = filtered
-                    val parsed = parseHexColorArgb(filtered)
-                    if (parsed != null) {
-                        val hsv = argbToHsv(parsed)
-                        hue = hsv.first
-                        sat = hsv.second
-                        value = hsv.third.coerceIn(0.20f, 1f)
-                        onHexSelected(formatHexColor(parsed))
+                    // Parse only complete #RRGGBB so typing doesn't get rewritten mid-entry
+                    if (filtered.length == 7) {
+                        val parsed = parseHexColorArgb(filtered)
+                        if (parsed != null) {
+                            val hsv = argbToHsv(parsed)
+                            if (hsv.second > 0.01f) hue = hsv.first
+                            sat = hsv.second
+                            value = hsv.third.coerceIn(0.20f, 1f)
+                            val formatted = formatHexColor(parsed)
+                            lastEmittedHex = formatted
+                            onHexSelected(formatted)
+                        }
                     }
                 },
                 label = { Text(izemStr(R.string.color_picker_hex_label), fontFamily = sfProFont, fontSize = 11.sp) },
@@ -2225,9 +2279,10 @@ private fun IzemCustomHexColorPickerCard(
                         )
                         .clickable {
                             hexInput = hex
+                            lastEmittedHex = hex
                             val argb = parseHexColorArgb(hex) ?: 0xFFFFFFFFL
                             val hsv = argbToHsv(argb)
-                            hue = hsv.first
+                            if (hsv.second > 0.01f) hue = hsv.first
                             sat = hsv.second
                             value = hsv.third.coerceIn(0.20f, 1f)
                             onHexSelected(hex)
@@ -2267,6 +2322,7 @@ private fun IzemCustomHexColorPickerCard(
                     hue = newHue
                     val out = formatHexColor(hsvToRgbArgb(newHue, sat, value))
                     hexInput = out
+                    lastEmittedHex = out
                     onHexSelected(out)
                 },
                 valueRange = 0f..360f,
@@ -2290,6 +2346,7 @@ private fun IzemCustomHexColorPickerCard(
                     sat = newSat
                     val out = formatHexColor(hsvToRgbArgb(hue, newSat, value))
                     hexInput = out
+                    lastEmittedHex = out
                     onHexSelected(out)
                 },
                 valueRange = 0f..1f,
@@ -2313,6 +2370,7 @@ private fun IzemCustomHexColorPickerCard(
                     value = newVal
                     val out = formatHexColor(hsvToRgbArgb(hue, sat, newVal))
                     hexInput = out
+                    lastEmittedHex = out
                     onHexSelected(out)
                 },
                 valueRange = 0.20f..1f,

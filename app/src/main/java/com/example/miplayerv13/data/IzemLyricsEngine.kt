@@ -421,10 +421,14 @@ object IzemLyricsEngine {
             val channel = Channel<LyricsLoadResult?>(LYRICSPLUS_MIRRORS.size)
             val jobs = LYRICSPLUS_MIRRORS.map { mirrorBase ->
                 async(Dispatchers.IO) {
-                    val parsed = runCatching {
+                    val parsed = try {
                         val body = httpGet("$mirrorBase$params")
                         if (!body.isNullOrBlank()) parseLyricsPlusJson(body, durationSec * 1000L) else null
-                    }.getOrNull()
+                    } catch (ce: kotlinx.coroutines.CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                        null
+                    }
                     channel.trySend(parsed)
                 }
             }

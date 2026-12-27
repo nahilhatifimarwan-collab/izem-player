@@ -363,6 +363,8 @@ class IzemSettingsState(context: Context) {
         private set
     var warmLampMode by mutableStateOf(prefs.getBoolean("warm_lamp_mode", false))
         private set
+    var lockScreenOverlayEnabled by mutableStateOf(prefs.getBoolean("lock_screen_overlay_enabled", false))
+        private set
     var warmLampIntensity by mutableFloatStateOf(prefs.getFloat("warm_lamp_intensity", 0.85f).coerceIn(0.25f, 1.0f))
         private set
     var rainAmbienceEnabled by mutableStateOf(prefs.getBoolean("cozy_rain_enabled", false))
@@ -512,6 +514,11 @@ class IzemSettingsState(context: Context) {
         prefs.edit().putBoolean("warm_lamp_mode", v).apply()
     }
 
+    fun updateLockScreenOverlayEnabled(v: Boolean) {
+        lockScreenOverlayEnabled = v
+        prefs.edit().putBoolean("lock_screen_overlay_enabled", v).apply()
+    }
+
     fun updateWarmLampIntensity(v: Float) {
         val clamped = v.coerceIn(0.25f, 1.0f)
         warmLampIntensity = clamped
@@ -590,6 +597,7 @@ class IzemSettingsState(context: Context) {
         wrappedEnabled = prefs.getBoolean("wrapped_enabled", true)
         nuvioTintIntensity = prefs.getFloat("nuvio_tint_intensity", 1.25f).coerceIn(0f, 1.6f)
         warmLampMode = prefs.getBoolean("warm_lamp_mode", false)
+        lockScreenOverlayEnabled = prefs.getBoolean("lock_screen_overlay_enabled", false)
         warmLampIntensity = prefs.getFloat("warm_lamp_intensity", 0.85f).coerceIn(0.25f, 1.0f)
         rainAmbienceEnabled = prefs.getBoolean("cozy_rain_enabled", false)
         rainAmbienceVolume = prefs.getFloat("cozy_rain_volume", 0.35f).coerceIn(0f, 1f)

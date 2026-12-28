@@ -82,6 +82,7 @@ import kotlinx.coroutines.withContext
 
 enum class NavSection(val title: String) {
     HOME("Home"),
+    STREAMING("Streaming"),
     ALBUMS("Albums"),
     TRACKS("Tracks"),
     YEARS("Years"),
@@ -96,6 +97,7 @@ enum class NavSection(val title: String) {
 @ReadOnlyComposable
 fun NavSection.localizedTitle(): String = when (this) {
     NavSection.HOME -> izemStr(R.string.nav_home)
+    NavSection.STREAMING -> "Streaming"
     NavSection.ALBUMS -> izemStr(R.string.nav_albums)
     NavSection.TRACKS -> izemStr(R.string.nav_tracks)
     NavSection.YEARS -> izemStr(R.string.nav_years)
@@ -716,6 +718,17 @@ fun PlayerScreen(
                             onRemoveUpcoming = { idx -> viewModel.removeUpcomingQueueItem(idx) },
                             onClearManualQueue = { viewModel.clearManualUpNext() },
                             onOpenFullPlayer = { showFullPlayer = true }
+                        )
+                    }
+
+                    NavSection.STREAMING -> {
+                        IzemStreamingScreen(
+                            currentTrackUri = currentTrackObj?.uri,
+                            activeAccent = activeAccent,
+                            sfProFont = sfProFont,
+                            onPlayStreamTrack = { track, queue ->
+                                viewModel.playStreamTrack(track, queue)
+                            }
                         )
                     }
 

@@ -61,6 +61,14 @@ import com.example.miplayerv13.data.lyricsSourcePrefKeyForTrack
 import com.example.miplayerv13.data.parseLyricsSourcePreference
 import com.example.miplayerv13.service.resolveLockScreenLyricPair
 import com.example.miplayerv13.service.shouldShowLockScreenOverlay
+import com.example.miplayerv13.streaming.IzemYouTubeMusicEngine
+import com.example.miplayerv13.streaming.YtBrowseKind
+import com.example.miplayerv13.streaming.YtPlayerIdentity
+import com.example.miplayerv13.streaming.buildYouTubeStreamUri
+import com.example.miplayerv13.streaming.extractYouTubeVideoId
+import com.example.miplayerv13.streaming.isYouTubeStreamUri
+import com.example.miplayerv13.streaming.parseYtDurationTextMs
+import com.example.miplayerv13.streaming.upscaleYtThumbnailUrl
 import com.example.miplayerv13.utils.resolveEffectiveLanguageTag
 import com.example.miplayerv13.data.PlaylistEnergyArc
 import com.example.miplayerv13.data.WrappedPeriod
@@ -1866,6 +1874,103 @@ class IzemAuditRegressionTest {
             val missing = baseKeys - keys
             assertTrue("Missing keys in ${dir.name}: $missing", missing.isEmpty())
         }
+    }
+
+    @Test
+    fun youtubeMusicEngine_uriAndThumbnailHelpers_handleIdsDurationAndSquareUpscaling() {
+        val uri = buildYouTubeStreamUri("Zi_XLOBDo_Y")
+        assertEquals("izem-yt://Zi_XLOBDo_Y", uri)
+        assertTrue(isYouTubeStreamUri(uri))
+        assertFalse(isYouTubeStreamUri("content://media/external/audio/media/5"))
+        assertEquals("Zi_XLOBDo_Y", extractYouTubeVideoId(uri))
+        assertNull(extractYouTubeVideoId("file:///music/billie.mp3"))
+
+        assertEquals(294_000L, parseYtDurationTextMs("4:54"))
+        assertEquals(3_725_000L, parseYtDurationTextMs("1:02:05"))
+        assertEquals(0L, parseYtDurationTextMs(""))
+
+        val upscaled = upscaleYtThumbnailUrl("https://lh3.googleusercontent.com/abc123=w60-h60-l90-rj")
+        assertEquals("https://lh3.googleusercontent.com/abc123=w544-h544-l90-rj", upscaled)
+    }
+
+    @Test
+    fun youtubeMusicEngine_parseBestAudioStreamJson_prefersHighestOpusAndParsesExpiry() {
+        val playerJson = """
+            {
+              "playabilityStatus": { "status": "OK" },
+              "streamingData": {
+                "adaptiveFormats": [
+                  { "mimeType": "video/mp4; codecs=\"avc1\"", "bitrate": 1200000, "url": "https://example.com/v.mp4?expire=1900000000" },
+                  { "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "bitrate": 130000, "url": "https://example.com/a.m4a?expire=1900000000" },
+                  { "mimeType": "audio/webm; codecs=\"opus\"", "bitrate": 160000, "url": "https://example.com/a.webm?expire=1900001234" }
+                ]
+              }
+            }
+        """.trimIndent()
+        val client = YtPlayerIdentity("ANDROID_VR", "1.65.10", "TestAgent/1.0")
+        val resolved = IzemYouTubeMusicEngine.parseBestAudioStreamJson(playerJson, "Zi_XLOBDo_Y", client)
+        assertNotNull(resolved)
+        assertEquals("audio/webm", resolved!!.mimeType)
+        assertEquals(160, resolved.bitrateKbps)
+        assertEquals(1900001234L, resolved.expiresAtEpochSec)
+        assertEquals("TestAgent/1.0", resolved.userAgent)
+
+        val blockedJson = """{ "playabilityStatus": { "status": "LOGIN_REQUIRED" } }"""
+        assertNull(IzemYouTubeMusicEngine.parseBestAudioStreamJson(blockedJson, "Zi_XLOBDo_Y", client))
+    }
+
+    @Test
+    fun youtubeMusicEngine_parseSearchAndRadioJson_extractsSongsAlbumsAndUpNext() {
+        val searchJson = """
+            {
+              "contents": [
+                {
+                  "musicResponsiveListItemRenderer": {
+                    "playlistItemData": { "videoId": "Zi_XLOBDo_Y" },
+                    "flexColumns": [
+                      { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Billie Jean" }] } } },
+                      { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Michael Jackson" }, { "text": " • " }, { "text": "Thriller" }, { "text": " • " }, { "text": "4:54" }] } } }
+                    ],
+                    "thumbnail": { "thumbnails": [{ "url": "https://lh3.googleusercontent.com/bj=w120-h120", "width": 120 }] }
+                  }
+                },
+                {
+                  "musicResponsiveListItemRenderer": {
+                    "navigationEndpoint": { "browseEndpoint": { "browseId": "MPREb_12345", "browseEndpointContextSupportedConfigs": { "browseEndpointContextMusicConfig": { "pageType": "MUSIC_PAGE_TYPE_ALBUM" } } } },
+                    "flexColumns": [
+                      { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Thriller" }] } } },
+                      { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [{ "text": "Album • Michael Jackson" }] } } }
+                    ]
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsed = IzemYouTubeMusicEngine.parseSearchResponseJson(searchJson)
+        assertEquals(1, parsed.songs.size)
+        assertEquals("izem-yt://Zi_XLOBDo_Y", parsed.songs[0].uri)
+        assertEquals("Billie Jean", parsed.songs[0].title)
+        assertEquals("Michael Jackson", parsed.songs[0].artist)
+        assertEquals(294_000L, parsed.songs[0].durationMs)
+        assertEquals("STREAM", parsed.songs[0].format)
+        assertEquals(1, parsed.albums.size)
+        assertEquals(YtBrowseKind.ALBUM, parsed.albums[0].kind)
+
+        val nextJson = """
+            {
+              "playlistPanelVideoRenderer": {
+                "videoId": "oRdxUFDoQe0",
+                "title": { "runs": [{ "text": "Beat It" }] },
+                "shortBylineText": { "runs": [{ "text": "Michael Jackson • Thriller" }] },
+                "lengthText": { "runs": [{ "text": "4:18" }] }
+              }
+            }
+        """.trimIndent()
+        val radio = IzemYouTubeMusicEngine.parseRadioNextJson(nextJson)
+        assertEquals(1, radio.size)
+        assertEquals("izem-yt://oRdxUFDoQe0", radio[0].uri)
+        assertEquals("Beat It", radio[0].title)
+        assertEquals(258_000L, radio[0].durationMs)
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

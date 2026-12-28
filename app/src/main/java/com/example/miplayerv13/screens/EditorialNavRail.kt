@@ -545,6 +545,7 @@ fun EditorialNavRail(
 
 private fun getSectionIcon(section: NavSection): ImageVector = when (section) {
     NavSection.HOME -> Icons.Rounded.Home
+    NavSection.STREAMING -> Icons.Rounded.Public
     NavSection.ALBUMS -> Icons.Rounded.Album
     NavSection.TRACKS -> Icons.Rounded.MusicNote
     NavSection.YEARS -> Icons.Rounded.CalendarMonth
@@ -578,7 +579,7 @@ fun IzemPortraitBottomNavBar(
     }
     val shape = remember { ContinuousSquircle(24.dp) }
     val primaryTabs = remember {
-        listOf(NavSection.HOME, NavSection.ALBUMS, NavSection.TRACKS, NavSection.FAVORITES)
+        listOf(NavSection.HOME, NavSection.STREAMING, NavSection.ALBUMS, NavSection.TRACKS, NavSection.FAVORITES)
     }
     val secondaryActive = currentSection !in primaryTabs
 

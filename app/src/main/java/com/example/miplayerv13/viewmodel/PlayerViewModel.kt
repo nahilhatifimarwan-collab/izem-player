@@ -86,6 +86,9 @@ import com.example.miplayerv13.database.AppDatabase
 import com.example.miplayerv13.database.PlaybackHistoryEvent
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.service.MediaPlaybackService
+import com.example.miplayerv13.streaming.IzemYouTubeMusicEngine
+import com.example.miplayerv13.streaming.extractYouTubeVideoId
+import com.example.miplayerv13.streaming.isYouTubeStreamUri
 import com.example.miplayerv13.widgets.IzemWidgetHelper
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CancellationException
@@ -2552,6 +2555,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         currentBitrateKbps = track.bitrateKbps
 
         techExtractorJob?.cancel()
+        if (isYouTubeStreamUri(track.uri)) {
+            currentTrackAnalysis = null
+            nextTrackAnalysis = null
+            djAnalysisJob?.cancel()
+            return
+        }
         techExtractorJob = viewModelScope.launch(Dispatchers.IO) {
             val resolvedArt = EmbeddedArtworkResolver.resolveArtworkUri(
                 context = getApplication(),
@@ -4032,6 +4041,33 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                     uriOrPath = uriStr,
                     reason = "Error guardando en catálogo (${e.javaClass.simpleName})"
                 )
+            }
+        }
+    }
+
+    fun playStreamTrack(track: TrackEntity, queue: List<TrackEntity>? = null) {
+        val initialQueue = queue?.takeIf { it.isNotEmpty() } ?: listOf(track)
+        playTrack(track, queue = initialQueue)
+
+        if (queue == null) {
+            val videoId = extractYouTubeVideoId(track.uri) ?: return
+            viewModelScope.launch(Dispatchers.IO) {
+                val radio = IzemYouTubeMusicEngine.fetchRadioUpNext(videoId)
+                    .filter { it.uri != track.uri }
+                    .distinctBy { it.uri }
+                if (radio.isEmpty()) return@launch
+                withContext(Dispatchers.Main) {
+                    if (currentTrackObj?.uri != track.uri) return@withContext
+                    val existingUris = currentQueue.map { it.uri }.toHashSet()
+                    val toAdd = radio.filter { it.uri !in existingUris }
+                    if (toAdd.isNotEmpty()) {
+                        currentQueue = currentQueue + toAdd
+                        val player = resolveCommandPlayer()
+                        runCatching {
+                            player?.addMediaItems(toAdd.map { buildSafeMediaItem(it) })
+                        }
+                    }
+                }
             }
         }
     }

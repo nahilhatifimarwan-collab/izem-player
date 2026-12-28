@@ -16,6 +16,8 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.example.miplayerv13.streaming.IzemStreamingDataSourceFactory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -1004,6 +1006,7 @@ fun buildDjAwareExoPlayer(
         .setBackBuffer(5_000, true)
         .build()
     return ExoPlayer.Builder(context, renderersFactory)
+        .setMediaSourceFactory(DefaultMediaSourceFactory(IzemStreamingDataSourceFactory(context)))
         .setLoadControl(gaplessLoadControl)
         .setAudioAttributes(
             AudioAttributes.Builder()

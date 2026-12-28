@@ -288,6 +288,7 @@ fun LiquidGlassNavRail(
                     val isSelected = currentSection == section
                     val icon = when (section) {
                         NavSection.HOME -> Icons.Rounded.Home
+                        NavSection.STREAMING -> Icons.Rounded.Public
                         NavSection.ALBUMS -> Icons.Rounded.Album
                         NavSection.TRACKS -> Icons.Rounded.MusicNote
                         NavSection.YEARS -> Icons.Rounded.CalendarMonth

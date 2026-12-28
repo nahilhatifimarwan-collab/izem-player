@@ -7,6 +7,7 @@ import com.example.miplayerv13.components.EnhancedLrcParser
 import com.example.miplayerv13.components.LyricLine
 import com.example.miplayerv13.components.LyricWord
 import com.example.miplayerv13.components.parseLrcText
+import com.example.miplayerv13.components.splitBackingVocals
 import com.example.miplayerv13.database.TrackEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +30,23 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+
+enum class IzemLyricsSourcePreference(val id: String) {
+    AUTO("auto"),
+    EMBEDDED("embedded"),
+    TTML("ttml"),
+    LYRICS_PLUS("lyricsplus"),
+    LRCLIB("lrclib")
+}
+
+internal fun lyricsSourcePrefKeyForTrack(trackUri: String?): String {
+    val clean = trackUri?.trim().orEmpty()
+    return if (clean.isEmpty()) "lyrics_source_default" else "lyrics_source_track_${clean.hashCode()}"
+}
+
+internal fun parseLyricsSourcePreference(raw: String?): IzemLyricsSourcePreference =
+    IzemLyricsSourcePreference.entries.firstOrNull { it.id.equals(raw?.trim(), ignoreCase = true) }
+        ?: IzemLyricsSourcePreference.AUTO
 
 /**
  * Motor multi-proveedor de letras sincronizadas para IZEM.
@@ -112,6 +130,7 @@ object IzemLyricsEngine {
         track: TrackEntity?,
         durationMs: Long,
         onlineEnabled: Boolean,
+        preferredSource: IzemLyricsSourcePreference = IzemLyricsSourcePreference.AUTO,
         onImmediateLocal: (LyricsLoadResult) -> Unit
     ): LyricsLoadResult? = withContext(Dispatchers.IO) {
         if (track == null) {
@@ -125,6 +144,18 @@ object IzemLyricsEngine {
             track.durationMs > 0L -> track.durationMs
             durationMs > 0L -> durationMs
             else -> 0L
+        }
+
+        if (preferredSource != IzemLyricsSourcePreference.AUTO) {
+            val manualResult = loadLyricsFromSpecificSource(
+                context = context,
+                track = track,
+                effectiveDurMs = effectiveDurMs,
+                preferredSource = preferredSource
+            )
+            return@withContext manualResult?.let {
+                it.copy(lines = splitBackingVocals(it.lines))
+            }
         }
 
         val embedded = EmbeddedLyricsExtractor.extractFromUri(context, track.uri, effectiveDurMs)
@@ -157,6 +188,49 @@ object IzemLyricsEngine {
             return@withContext LyricsLoadResult(embedded.lines, embedded.sourceLabel)
         }
         finalNet
+    }
+
+    private suspend fun loadLyricsFromSpecificSource(
+        context: Context,
+        track: TrackEntity,
+        effectiveDurMs: Long,
+        preferredSource: IzemLyricsSourcePreference
+    ): LyricsLoadResult? {
+        val cleanTitle = stripTitleJunk(track.title)
+        val cleanArtist = cleanArtistName(track.artist)
+        val cleanAlbum = cleanAlbumName(track.album)
+        val durationSec = if (effectiveDurMs > 0L) (effectiveDurMs / 1000L).toInt() else 0
+
+        return when (preferredSource) {
+            IzemLyricsSourcePreference.AUTO -> null
+            IzemLyricsSourcePreference.EMBEDDED -> {
+                val embedded = EmbeddedLyricsExtractor.extractFromUri(context, track.uri, effectiveDurMs)
+                if (embedded != null && embedded.lines.isNotEmpty()) {
+                    LyricsLoadResult(embedded.lines, embedded.sourceLabel)
+                } else {
+                    loadLocalSidecarLyrics(context, track, effectiveDurMs)
+                }
+            }
+            IzemLyricsSourcePreference.TTML -> {
+                if (cleanTitle.isBlank() || cleanArtist.isBlank()) null
+                else fetchBetterLyricsTtml(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            }
+            IzemLyricsSourcePreference.LYRICS_PLUS -> {
+                if (cleanTitle.isBlank() || cleanArtist.isBlank()) null
+                else fetchLyricsPlusParallel(cleanTitle, cleanArtist, cleanAlbum, durationSec)
+            }
+            IzemLyricsSourcePreference.LRCLIB -> {
+                if (cleanTitle.isBlank()) null
+                else fetchLrcLib(
+                    rawTitle = track.title.trim(),
+                    cleanTitle = cleanTitle,
+                    cleanArtist = cleanArtist,
+                    cleanAlbum = cleanAlbum,
+                    durationSec = durationSec,
+                    durationMs = effectiveDurMs
+                )
+            }
+        }
     }
 
     suspend fun loadBestLyrics(
@@ -639,6 +713,7 @@ object IzemLyricsEngine {
         var pStartMs = -1L
         var pEndMs = -1L
         val pPlainText = StringBuilder()
+        val pBgText = StringBuilder()
         val pRuns = mutableListOf<TimedRun>()
         var pendingSpaceBetweenSpans = false
         val spanStack = ArrayDeque<SpanFrame>()
@@ -647,7 +722,7 @@ object IzemLyricsEngine {
         fun flushSpanTextToParentOrRuns(frame: SpanFrame) {
             val raw = decodeXmlEntities(currentSpanText.toString())
             currentSpanText.clear()
-            if (frame.isExcludedRole) return
+            if (frame.isExcludedRole || frame.role == "x-bg") return
 
             if (!frame.hasChildTimedSpan && frame.startMs >= 0L) {
                 if (raw.isBlank()) {
@@ -687,6 +762,7 @@ object IzemLyricsEngine {
                         pStartMs = parseTtmlTimestamp(token.attr("begin"), rootTickRate)
                         pEndMs = resolveEndTime(token.attr("end"), token.attr("dur"), pStartMs, rootTickRate)
                         pPlainText.clear()
+                        pBgText.clear()
                         pRuns.clear()
                         spanStack.clear()
                         currentSpanText.clear()
@@ -726,6 +802,12 @@ object IzemLyricsEngine {
                     val decoded = decodeXmlEntities(token.text)
                     val insideExcluded = spanStack.any { it.isExcludedRole }
                     if (insideExcluded) continue
+
+                    val insideBg = spanStack.any { it.role == "x-bg" }
+                    if (insideBg) {
+                        pBgText.append(decoded)
+                        continue
+                    }
 
                     pPlainText.append(decoded)
                     if (spanStack.isNotEmpty()) {
@@ -776,12 +858,14 @@ object IzemLyricsEngine {
                         }
 
                         if (finalText.isNotBlank() && finalStart >= 0L) {
+                            val bgNormalized = normalizeWhitespace(pBgText.toString()).takeIf { it.isNotBlank() }
                             lines.add(
                                 LyricLine(
                                     startMs = finalStart,
                                     endMs = max(finalEnd, finalStart + 350L),
                                     rawText = finalText,
-                                    words = words
+                                    words = words,
+                                    backgroundText = bgNormalized
                                 )
                             )
                         }

@@ -43,7 +43,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.miplayerv13.R
 import com.example.miplayerv13.data.CatalogDeduplicator
+import com.example.miplayerv13.utils.izemStr
 import com.example.miplayerv13.components.IzemLogoBadge
 import com.example.miplayerv13.components.IzemMiniWaveVisualizer
 import com.example.miplayerv13.components.appleSpringInteractive
@@ -152,7 +154,7 @@ fun EditorialHomeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Escuchar",
+                        text = izemStr(R.string.home_title_listen),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 27.sp,
@@ -194,12 +196,12 @@ fun EditorialHomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Search,
-                            contentDescription = "Buscar",
+                            contentDescription = izemStr(R.string.action_search),
                             tint = colors.textPrimary,
                             modifier = Modifier.size(23.dp)
                         )
                         Text(
-                            text = "Buscar",
+                            text = izemStr(R.string.action_search),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 13.5.sp,

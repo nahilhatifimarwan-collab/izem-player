@@ -491,13 +491,13 @@ fun EditorialNavRail(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Search,
-                    contentDescription = "Buscar",
+                    contentDescription = izemStr(R.string.action_search),
                     tint = colors.textPrimary,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Buscar",
+                    text = izemStr(R.string.action_search),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 13.5.sp,
@@ -762,7 +762,7 @@ fun IzemSecondaryDrawerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(Icons.Rounded.Search, null, tint = colors.accentText, modifier = Modifier.size(22.dp))
-                    Text("Buscar", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(izemStr(R.string.action_search), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 Row(

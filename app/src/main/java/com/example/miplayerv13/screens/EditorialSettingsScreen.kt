@@ -81,16 +81,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class SettingsSubScreen(val title: String) {
-    HUB("Ajustes"),
-    APPEARANCE("Apariencia y Cristal"),
-    AUDIO("Audio y Reproducción"),
-    LIBRARY("Biblioteca y Letras"),
-    OMITTED("Archivos Omitidos"),
-    PERFORMANCE("Rendimiento"),
-    WRAPPED_PRIVACY("Wrapped y Privacidad"),
-    BACKUP("Copias de Seguridad"),
-    WIDGETS("Widgets")
+private enum class SettingsSubScreen(val titleRes: Int) {
+    HUB(R.string.settings_sub_hub),
+    APPEARANCE(R.string.settings_sub_appearance),
+    AUDIO(R.string.settings_sub_audio),
+    LIBRARY(R.string.settings_sub_library),
+    OMITTED(R.string.settings_sub_omitted),
+    PERFORMANCE(R.string.settings_sub_performance),
+    WRAPPED_PRIVACY(R.string.settings_sub_wrapped),
+    BACKUP(R.string.settings_sub_backup),
+    WIDGETS(R.string.settings_sub_widgets)
 }
 
 /**
@@ -326,7 +326,7 @@ fun EditorialSettingsScreen(
                     }
 
                     Text(
-                        text = subScreen.title,
+                        text = izemStr(subScreen.titleRes),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 19.sp,
@@ -456,7 +456,7 @@ fun EditorialSettingsScreen(
                                         .padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Editar perfil", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(izemStr(R.string.profile_edit), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Box(
                                     modifier = Modifier
@@ -467,7 +467,7 @@ fun EditorialSettingsScreen(
                                         .padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("Mis datos JSON", color = Color(0xFF1A1713), fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(izemStr(R.string.profile_my_json_data), color = Color(0xFF1A1713), fontFamily = sfProFont, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1796,7 +1796,7 @@ fun EditorialSettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showJsonInspectorDialog = false }) {
-                    Text("Cerrar", color = colors.textSecondary)
+                    Text(izemStr(R.string.action_close), color = colors.textSecondary)
                 }
             }
         )

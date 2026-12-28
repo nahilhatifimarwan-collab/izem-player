@@ -2067,8 +2067,61 @@ data class LyricLine(
     val startMs: Long,
     val endMs: Long,
     val rawText: String,
-    val words: List<LyricWord>
+    val words: List<LyricWord>,
+    val backgroundText: String? = null
 )
+
+/**
+ * Pure JVM helper ported from BitChord 1.12 `BackgroundVocals.kt`:
+ * splits trailing parenthetical backing vocals (e.g. `"I'm patient (Patient)"`)
+ * into `backgroundText`, preserving word-level timings for the lead vocal and ignoring
+ * mid-word parentheses like `"wait(ing)"` or already-tagged TTML `x-bg` lines.
+ */
+internal fun splitBackingVocals(lines: List<LyricLine>): List<LyricLine> =
+    lines.map { line -> splitSingleBackingVocal(line) }
+
+private fun splitSingleBackingVocal(line: LyricLine): LyricLine {
+    if (!line.backgroundText.isNullOrBlank()) return line
+    val text = line.rawText.trim()
+    if (text.length < 4 || !text.endsWith(")")) return line
+
+    var depth = 0
+    var openIdx = -1
+    for (i in text.lastIndex downTo 0) {
+        when (text[i]) {
+            ')' -> depth++
+            '(' -> {
+                depth--
+                if (depth == 0) {
+                    openIdx = i
+                    break
+                }
+            }
+        }
+    }
+    if (openIdx <= 0) return line
+    // Must be preceded by whitespace (skip mid-word brackets like "wait(ing)")
+    if (!text[openIdx - 1].isWhitespace()) return line
+
+    val lead = text.substring(0, openIdx).trimEnd()
+    val backing = text.substring(openIdx).trim()
+    if (lead.isEmpty() || !backing.any { it.isLetterOrDigit() }) return line
+
+    if (line.words.isEmpty()) {
+        return line.copy(rawText = lead, backgroundText = backing)
+    }
+
+    // Find the first word starting with '(' that matches the trailing backing phrase
+    val splitWordIdx = line.words.indexOfLast { it.text.trimStart().startsWith("(") }
+    if (splitWordIdx <= 0) {
+        return line.copy(rawText = lead, backgroundText = backing)
+    }
+    return line.copy(
+        rawText = lead,
+        words = line.words.take(splitWordIdx),
+        backgroundText = backing
+    )
+}
 
 @Composable
 fun AuraSyncLyricsView(
@@ -2099,9 +2152,20 @@ fun AuraSyncLyricsView(
     val reduceMotion = rememberSystemReduceMotion()
     val listState = rememberLazyListState()
     var lyricsLines by remember { mutableStateOf<List<LyricLine>>(emptyList()) }
-    var lyricsSourceLabel by remember { mutableStateOf("Buscando letra...") }
+    val searchingDefaultText = izemStr(R.string.lyrics_searching)
+    val unavailableDefaultText = izemStr(R.string.lyrics_unavailable)
+    var lyricsSourceLabel by remember(searchingDefaultText) { mutableStateOf(searchingDefaultText) }
     var lyricsRefreshCounter by remember { mutableIntStateOf(0) }
     var manualScrollPauseUntilMs by remember { mutableLongStateOf(0L) }
+    var showSourcePicker by remember { mutableStateOf(false) }
+
+    val lyricsPrefs = remember(context) { context.getSharedPreferences("izem_prefs", Context.MODE_PRIVATE) }
+    var selectedSource by remember(track?.uri) {
+        val key = com.example.miplayerv13.data.lyricsSourcePrefKeyForTrack(track?.uri)
+        mutableStateOf(
+            com.example.miplayerv13.data.parseLyricsSourcePreference(lyricsPrefs.getString(key, null))
+        )
+    }
 
     val currentPosProvider by rememberUpdatedState(positionProvider)
     val currentDurProvider by rememberUpdatedState(durationProvider)
@@ -2163,26 +2227,27 @@ fun AuraSyncLyricsView(
         (track?.durationMs ?: 0L).takeIf { it > 0L } ?: currentDurProvider()
     }
 
-    LaunchedEffect(track?.uri, track?.title, track?.artist, track?.album, musixmatchEnabled, lyricsRefreshCounter) {
-        lyricsSourceLabel = "Leyendo letras…"
+    LaunchedEffect(track?.uri, track?.title, track?.artist, track?.album, musixmatchEnabled, lyricsRefreshCounter, selectedSource) {
+        lyricsSourceLabel = searchingDefaultText
         var receivedLocal = false
         IzemLyricsEngine.loadLyricsProgressive(
             context = context,
             track = track,
             durationMs = stableDurationMs,
             onlineEnabled = musixmatchEnabled,
+            preferredSource = selectedSource,
             onImmediateLocal = { localRes ->
                 receivedLocal = true
-                lyricsLines = localRes.lines
+                lyricsLines = splitBackingVocals(localRes.lines)
                 lyricsSourceLabel = localRes.sourceLabel
             }
         )?.let { finalRes ->
-            lyricsLines = finalRes.lines
+            lyricsLines = splitBackingVocals(finalRes.lines)
             lyricsSourceLabel = finalRes.sourceLabel
         } ?: run {
             if (!receivedLocal) {
-                lyricsLines = IzemLyricsEngine.parsePlainLyricsLines("Sin letra disponible para esta pista")
-                lyricsSourceLabel = "Sin letra disponible"
+                lyricsLines = IzemLyricsEngine.parsePlainLyricsLines(unavailableDefaultText)
+                lyricsSourceLabel = unavailableDefaultText
             }
         }
     }
@@ -2329,108 +2394,192 @@ fun AuraSyncLyricsView(
                             textAlign = TextAlign.Center
                         )
                     }
+                    if (!line.backgroundText.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = line.backgroundText,
+                            color = (if (isCurrentLine) highlightInk else secondaryCoverInk).copy(
+                                alpha = if (isCurrentLine) 0.76f else 0.54f
+                            ),
+                            fontFamily = sfProFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = if (isCurrentLine) 14.sp else 12.5.sp,
+                            lineHeight = 18.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
                 .background(
                     if (overBlurredCover) {
                         Brush.verticalGradient(
-                            listOf(Color.Black.copy(alpha = 0.48f), Color.Transparent)
+                            listOf(Color.Black.copy(alpha = 0.54f), Color.Transparent)
                         )
                     } else {
                         Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent))
                     }
                 )
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            val syncTag = when {
-                hasWordTimestamps -> "Palabra a palabra"
-                hasLineTimestamps -> "Frase por frase"
-                lyricsLines.isNotEmpty() -> "Sin sincronización"
-                else -> ""
-            }
-            val combinedBadge = when {
-                syncTag.isEmpty() -> lyricsSourceLabel
-                lyricsSourceLabel.contains("Palabra", ignoreCase = true) ||
-                    lyricsSourceLabel.contains("Frase", ignoreCase = true) ||
-                    lyricsSourceLabel.contains("Sin sincron", ignoreCase = true) -> lyricsSourceLabel
-                else -> "$lyricsSourceLabel · $syncTag"
-            }
-            Text(
-                text = combinedBadge,
-                color = secondaryCoverInk,
-                fontFamily = sfProFont,
-                fontWeight = FontWeight.Medium,
-                fontSize = 10.5.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 8.dp)
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onOpenScreenshotStudio != null && lyricsLines.isNotEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(chipFill)
-                            .clickable {
-                                onOpenScreenshotStudio(
-                                    lyricsLines.map { it.rawText.trim() }.filter { it.isNotEmpty() },
-                                    activeLineIndex
-                                )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PhotoCamera,
-                            contentDescription = "Capturar tarjeta de letra",
-                            tint = secondaryCoverInk,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val syncTag = when {
+                    hasWordTimestamps -> izemStr(R.string.lyrics_sync_word)
+                    hasLineTimestamps -> izemStr(R.string.lyrics_sync_line)
+                    lyricsLines.isNotEmpty() -> izemStr(R.string.lyrics_sync_unsynced)
+                    else -> ""
                 }
-                if (track != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(chipFill)
-                            .clickable {
-                                invalidateTrackLyricsCache(context, track, stableDurationMs)
-                                lyricsRefreshCounter++
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "Recargar o invalidar caché de letra",
-                            tint = secondaryCoverInk,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
+                val combinedBadge = when {
+                    syncTag.isEmpty() -> lyricsSourceLabel
+                    lyricsSourceLabel.contains("Palabra", ignoreCase = true) ||
+                        lyricsSourceLabel.contains("Frase", ignoreCase = true) ||
+                        lyricsSourceLabel.contains("Sin sincron", ignoreCase = true) ||
+                        lyricsSourceLabel.contains("Word", ignoreCase = true) -> lyricsSourceLabel
+                    else -> "$lyricsSourceLabel · $syncTag"
                 }
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(28.dp)
+                        .weight(1f)
+                        .padding(end = 8.dp)
                         .clip(CircleShape)
-                        .background(chipFill)
-                        .clickable { onClose() },
-                    contentAlignment = Alignment.Center
+                        .clickable { showSourcePicker = !showSourcePicker }
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Cerrar letras",
-                        tint = primaryCoverInk,
-                        modifier = Modifier.size(16.dp)
+                    Text(
+                        text = combinedBadge,
+                        color = secondaryCoverInk,
+                        fontFamily = sfProFont,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 10.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    Icon(
+                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = izemStr(R.string.lyrics_source_picker_title),
+                        tint = secondaryCoverInk,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (onOpenScreenshotStudio != null && lyricsLines.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(chipFill)
+                                .clickable {
+                                    onOpenScreenshotStudio(
+                                        lyricsLines.map { it.rawText.trim() }.filter { it.isNotEmpty() },
+                                        activeLineIndex
+                                    )
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PhotoCamera,
+                                contentDescription = izemStr(R.string.player_capture_lyric),
+                                tint = secondaryCoverInk,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    if (track != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(chipFill)
+                                .clickable {
+                                    invalidateTrackLyricsCache(context, track, stableDurationMs)
+                                    lyricsRefreshCounter++
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "Refresh lyrics",
+                                tint = secondaryCoverInk,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(chipFill)
+                            .clickable { onClose() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = izemStr(R.string.action_close),
+                            tint = primaryCoverInk,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (showSourcePicker) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val options = listOf(
+                        com.example.miplayerv13.data.IzemLyricsSourcePreference.AUTO to izemStr(R.string.lyrics_source_auto),
+                        com.example.miplayerv13.data.IzemLyricsSourcePreference.EMBEDDED to izemStr(R.string.lyrics_source_embedded),
+                        com.example.miplayerv13.data.IzemLyricsSourcePreference.TTML to izemStr(R.string.lyrics_source_ttml),
+                        com.example.miplayerv13.data.IzemLyricsSourcePreference.LYRICS_PLUS to izemStr(R.string.lyrics_source_lyricsplus),
+                        com.example.miplayerv13.data.IzemLyricsSourcePreference.LRCLIB to izemStr(R.string.lyrics_source_lrclib)
+                    )
+                    options.forEach { (pref, label) ->
+                        val active = selectedSource == pref
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (active) highlightInk else chipFill)
+                                .clickable {
+                                    selectedSource = pref
+                                    showSourcePicker = false
+                                    val key = com.example.miplayerv13.data.lyricsSourcePrefKeyForTrack(track?.uri)
+                                    lyricsPrefs.edit().putString(key, pref.id).apply()
+                                    if (track != null) {
+                                        invalidateTrackLyricsCache(context, track, stableDurationMs)
+                                    }
+                                    lyricsRefreshCounter++
+                                }
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (active) Color(0xFF1A120C) else primaryCoverInk,
+                                fontFamily = sfProFont,
+                                fontSize = 10.5.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
         }

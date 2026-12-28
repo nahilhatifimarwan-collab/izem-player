@@ -2747,13 +2747,13 @@ private fun QuickToolActionRow(
  * Clean Instant Search Overlay covering songs, albums, artists, playlists, and years without cluttering
  * every navigation destination with a fixed top form box.
  */
-internal enum class SearchCategoryFilter(val label: String) {
-    ALL("Todo"),
-    TRACKS("Canciones"),
-    ALBUMS("Álbumes"),
-    ARTISTS("Artistas"),
-    PLAYLISTS("Playlists"),
-    YEARS("Años")
+internal enum class SearchCategoryFilter(val labelRes: Int) {
+    ALL(R.string.search_cat_all),
+    TRACKS(R.string.search_cat_tracks),
+    ALBUMS(R.string.search_cat_albums),
+    ARTISTS(R.string.search_cat_artists),
+    PLAYLISTS(R.string.search_cat_playlists),
+    YEARS(R.string.search_cat_years)
 }
 
 /**
@@ -2889,7 +2889,7 @@ private fun IzemGlobalSearchOverlay(
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    placeholder = { Text("Buscar canción, álbum, artista o año...", color = colors.textMuted, fontSize = 14.sp) },
+                    placeholder = { Text(izemStr(R.string.search_placeholder), color = colors.textMuted, fontSize = 14.sp) },
                     singleLine = true,
                     leadingIcon = {
                         Icon(
@@ -2921,7 +2921,7 @@ private fun IzemGlobalSearchOverlay(
                 )
 
                 Text(
-                    text = "Cerrar",
+                    text = izemStr(R.string.action_close),
                     color = colors.accentText,
                     fontFamily = sfProFont,
                     fontSize = 14.5.sp,
@@ -2968,7 +2968,7 @@ private fun IzemGlobalSearchOverlay(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text(
-                                text = filter.label,
+                                text = izemStr(filter.labelRes),
                                 color = if (selected) Color(0xFF1A1713) else colors.textPrimary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.5.sp,
@@ -2994,14 +2994,14 @@ private fun IzemGlobalSearchOverlay(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(
-                        text = "Busca instantáneamente en toda tu biblioteca local",
+                        text = izemStr(R.string.search_empty_hint),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.5.sp
                     )
                     if (quickSuggestions.isNotEmpty()) {
                         Text(
-                            text = "Sugerencias rápidas",
+                            text = izemStr(R.string.search_quick_suggestions),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 13.sp,
@@ -3031,12 +3031,14 @@ private fun IzemGlobalSearchOverlay(
                     }
                 }
             } else if (!anyVisibleResult) {
+                val activeFilterLabel = izemStr(activeFilter.labelRes)
+                val noResultsMsg = izemStr(R.string.search_no_results, activeFilterLabel.lowercase(), q)
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Sin resultados en ${activeFilter.label.lowercase()} para \"$q\"",
+                        text = noResultsMsg,
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 14.sp,
@@ -3051,7 +3053,7 @@ private fun IzemGlobalSearchOverlay(
                     if (showTracks) {
                         item(key = "srch_group_tracks") {
                             SearchGroupCard(
-                                title = "Canciones",
+                                title = izemStr(R.string.search_cat_tracks),
                                 count = matchingTracks.size,
                                 sfProFont = sfProFont
                             ) {
@@ -3102,7 +3104,7 @@ private fun IzemGlobalSearchOverlay(
                     if (showAlbums) {
                         item(key = "srch_group_albums") {
                             SearchGroupCard(
-                                title = "Álbumes",
+                                title = izemStr(R.string.search_cat_albums),
                                 count = matchingAlbums.size,
                                 sfProFont = sfProFont
                             ) {
@@ -3140,7 +3142,7 @@ private fun IzemGlobalSearchOverlay(
                     if (showArtists) {
                         item(key = "srch_group_artists") {
                             SearchGroupCard(
-                                title = "Artistas",
+                                title = izemStr(R.string.search_cat_artists),
                                 count = matchingArtists.size,
                                 sfProFont = sfProFont
                             ) {
@@ -3178,7 +3180,7 @@ private fun IzemGlobalSearchOverlay(
                     if (showPlaylists) {
                         item(key = "srch_group_playlists") {
                             SearchGroupCard(
-                                title = "Playlists",
+                                title = izemStr(R.string.search_cat_playlists),
                                 count = matchingPlaylists.size,
                                 sfProFont = sfProFont
                             ) {
@@ -3203,7 +3205,7 @@ private fun IzemGlobalSearchOverlay(
                     if (showYears) {
                         item(key = "srch_group_years") {
                             SearchGroupCard(
-                                title = "Años",
+                                title = izemStr(R.string.search_cat_years),
                                 count = matchingYears.size,
                                 sfProFont = sfProFont
                             ) {

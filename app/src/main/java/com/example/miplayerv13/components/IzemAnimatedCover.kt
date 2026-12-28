@@ -236,7 +236,7 @@ fun IzemAnimatedAlbumCover(
         }
     }
 
-    val shape = remember(cornerRadius) { ContinuousSquircle(cornerRadius) }
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius.coerceAtMost(6.dp)) }
 
     Box(
         modifier = modifier
@@ -334,92 +334,39 @@ fun IzemAnimatedAlbumCover(
                 }
             }
 
-            // Capa física fija de lomo de cartón, bisel superior y destello holográfico
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawWithContent {
-                        drawContent()
-                        val w = size.width
-                        val h = size.height
-                        if (w <= 0f || h <= 0f) return@drawWithContent
-
-                        // Hendidura sutil de lomo izquierdo de funda de vinilo
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.22f),
-                                    Color.White.copy(alpha = 0.10f),
-                                    Color.Transparent
-                                ),
-                                startX = 0f,
-                                endX = w * 0.065f
-                            )
-                        )
-
-                        // Luz especular superior sutil
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.12f),
-                                    Color.Transparent
-                                ),
-                                startY = 0f,
-                                endY = h * 0.14f
-                            )
-                        )
-
-                        val t = computeAnimatedCoverTransform(
-                            phaseSec = phaseSecState.floatValue,
-                            activityFactor = activityState.floatValue,
-                            style = styleState,
-                            reduceMotion = reduceState
-                        )
-                        if (t.sheenProgress in 0f..1f) {
-                            val bandCenter = -w * 0.35f + (w * 1.7f) * t.sheenProgress
-                            val bandWidth = w * 0.34f
-                            drawRect(
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color(0xFFFFF4DC).copy(alpha = 0.24f),
-                                        accentColor.copy(alpha = 0.14f),
-                                        Color.Transparent
-                                    ),
-                                    start = Offset(bandCenter - bandWidth, 0f),
-                                    end = Offset(bandCenter + bandWidth, h)
-                                )
-                            )
-                        }
-                    }
-            )
-
-            if (showBookletHint && onOpenBooklet != null) {
-                Row(
+            // Acabado fiel a la carátula original: sin brillos artificiales, sin lomo oscuro y sin badges encima.
+            if (styleState != AnimatedCoverStyle.OFF && !reduceState) {
+                Box(
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(10.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xB8140E09))
-                        .border(0.75.dp, Color(0x55FFDFBA), CircleShape)
-                        .clickable { onOpenBooklet() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoStories,
-                        contentDescription = "Abrir libreto del álbum",
-                        tint = Color(0xFFFFF4E3),
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "Libreto",
-                        color = Color(0xFFFFF4E3),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                        .fillMaxSize()
+                        .drawWithContent {
+                            drawContent()
+                            val w = size.width
+                            val h = size.height
+                            if (w <= 0f || h <= 0f) return@drawWithContent
+                            val t = computeAnimatedCoverTransform(
+                                phaseSec = phaseSecState.floatValue,
+                                activityFactor = activityState.floatValue,
+                                style = styleState,
+                                reduceMotion = reduceState
+                            )
+                            if (t.sheenProgress in 0f..1f) {
+                                val bandCenter = -w * 0.35f + (w * 1.7f) * t.sheenProgress
+                                val bandWidth = w * 0.30f
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color(0xFFFFF4DC).copy(alpha = 0.08f),
+                                            Color.Transparent
+                                        ),
+                                        start = Offset(bandCenter - bandWidth, 0f),
+                                        end = Offset(bandCenter + bandWidth, h)
+                                    )
+                                )
+                            }
+                        }
+                )
             }
         }
     }

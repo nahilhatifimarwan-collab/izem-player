@@ -26,7 +26,10 @@ import com.example.miplayerv13.components.ANALOG_TONEARM_PIVOT_X
 import com.example.miplayerv13.components.ANALOG_TONEARM_PIVOT_Y
 import com.example.miplayerv13.components.AnimatedCoverStyle
 import com.example.miplayerv13.components.IzemLyricClock
+import com.example.miplayerv13.components.LyricLine
+import com.example.miplayerv13.components.LyricWord
 import com.example.miplayerv13.components.argbToHsv
+import com.example.miplayerv13.components.splitBackingVocals
 import com.example.miplayerv13.components.computeAnalogPlatterProjection
 import com.example.miplayerv13.components.computeAnimatedCoverTransform
 import com.example.miplayerv13.components.computeEaselDestinationQuad
@@ -47,12 +50,16 @@ import com.example.miplayerv13.data.BackupValidationResult
 import com.example.miplayerv13.data.CatalogDeduplicator
 import com.example.miplayerv13.data.DirectAudioTagReader
 import com.example.miplayerv13.data.IzemBackupManager
+import com.example.miplayerv13.data.IzemLyricsSourcePreference
 import com.example.miplayerv13.data.IzemPlaylistMood
 import com.example.miplayerv13.data.IzemUserProfile
 import com.example.miplayerv13.data.LinerNotesSource
 import com.example.miplayerv13.data.MoodPlaylistGenerator
 import com.example.miplayerv13.data.OnlineMetadataEnricher
 import com.example.miplayerv13.data.RediscoverEngine
+import com.example.miplayerv13.data.lyricsSourcePrefKeyForTrack
+import com.example.miplayerv13.data.parseLyricsSourcePreference
+import com.example.miplayerv13.service.resolveLockScreenLyricPair
 import com.example.miplayerv13.service.shouldShowLockScreenOverlay
 import com.example.miplayerv13.utils.resolveEffectiveLanguageTag
 import com.example.miplayerv13.data.PlaylistEnergyArc
@@ -1760,6 +1767,105 @@ class IzemAuditRegressionTest {
         assertEquals("Billie Jean", summary.historyEvents[0].title)
         assertEquals(588_000L, summary.historyEvents[0].listenedMs)
         assertTrue(summary.historyEvents[0].timestampMs > 0L)
+    }
+
+    @Test
+    fun backingVocalsParser_splitsTrailingParenthesesAndPreservesWordTimings() {
+        val wordLine = LyricLine(
+            startMs = 1000L,
+            endMs = 4000L,
+            rawText = "I'm foolishly patient (Foolishly patient)",
+            words = listOf(
+                LyricWord("I'm", 1000L, 1400L),
+                LyricWord("foolishly", 1400L, 2000L),
+                LyricWord("patient", 2000L, 2600L),
+                LyricWord("(Foolishly", 2700L, 3300L),
+                LyricWord("patient)", 3300L, 4000L)
+            )
+        )
+        val midWord = LyricLine(
+            startMs = 5000L,
+            endMs = 6000L,
+            rawText = "Still wait(ing)",
+            words = emptyList()
+        )
+        val preTagged = LyricLine(
+            startMs = 7000L,
+            endMs = 9000L,
+            rawText = "Lead line",
+            words = emptyList(),
+            backgroundText = "(Chorus echo)"
+        )
+
+        val split = splitBackingVocals(listOf(wordLine, midWord, preTagged))
+        assertEquals("I'm foolishly patient", split[0].rawText)
+        assertEquals("(Foolishly patient)", split[0].backgroundText)
+        assertEquals(3, split[0].words.size)
+
+        assertEquals("Still wait(ing)", split[1].rawText)
+        assertNull(split[1].backgroundText)
+
+        assertEquals("Lead line", split[2].rawText)
+        assertEquals("(Chorus echo)", split[2].backgroundText)
+    }
+
+    @Test
+    fun lyricsSourcePreference_persistsKeyPerTrackAndParsesSafely() {
+        val k1 = lyricsSourcePrefKeyForTrack("content://media/external/audio/media/1")
+        val k2 = lyricsSourcePrefKeyForTrack("content://media/external/audio/media/2")
+        assertTrue(k1 != k2)
+        assertEquals("lyrics_source_default", lyricsSourcePrefKeyForTrack(null))
+
+        assertEquals(IzemLyricsSourcePreference.EMBEDDED, parseLyricsSourcePreference("embedded"))
+        assertEquals(IzemLyricsSourcePreference.TTML, parseLyricsSourcePreference("TTML"))
+        assertEquals(IzemLyricsSourcePreference.LYRICS_PLUS, parseLyricsSourcePreference("lyricsplus"))
+        assertEquals(IzemLyricsSourcePreference.LRCLIB, parseLyricsSourcePreference("lrclib"))
+        assertEquals(IzemLyricsSourcePreference.AUTO, parseLyricsSourcePreference("unknown_provider"))
+        assertEquals(IzemLyricsSourcePreference.AUTO, parseLyricsSourcePreference(null))
+    }
+
+    @Test
+    fun lockScreenLyricPair_returnsActiveAndNextSyncedLines() {
+        val lines = listOf(
+            LyricLine(1000L, 3000L, "First line", emptyList()),
+            LyricLine(3000L, 6000L, "Second line", emptyList()),
+            LyricLine(6000L, 9000L, "Third line", emptyList())
+        )
+        val pair = resolveLockScreenLyricPair(lines, positionMs = 3500L, offsetMs = 0L)
+        assertEquals("Second line" to "Third line", pair)
+
+        val shifted = resolveLockScreenLyricPair(lines, positionMs = 2800L, offsetMs = 400L)
+        assertEquals("Second line" to "Third line", shifted)
+
+        val unsynced = listOf(LyricLine(-1L, -1L, "Plain line", emptyList()))
+        assertNull(resolveLockScreenLyricPair(unsynced, positionMs = 1500L))
+    }
+
+    @Test
+    fun all15LocalizationFiles_containAllNewKeysWithZeroMissing() {
+        val resRoot = listOf(
+            File("src/main/res"),
+            File("app/src/main/res")
+        ).firstOrNull { it.exists() }
+        assertNotNull("res directory must exist", resRoot)
+
+        val defaultXml = File(resRoot, "values/strings.xml")
+        assertTrue(defaultXml.exists())
+        val keyRegex = Regex("""<string\s+name="([^"]+)"""")
+        val baseKeys = keyRegex.findAll(defaultXml.readText()).map { it.groupValues[1] }.toSet()
+        assertTrue("Expected >= 200 keys in default strings.xml", baseKeys.size >= 200)
+        assertTrue(baseKeys.contains("profile_edit"))
+        assertTrue(baseKeys.contains("lyrics_source_picker_title"))
+
+        val localeDirs = resRoot!!.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }?.toList().orEmpty()
+        assertEquals("Expected 14 localized values-* directories", 14, localeDirs.size)
+        for (dir in localeDirs) {
+            val file = File(dir, "strings.xml")
+            assertTrue("Missing strings.xml in ${dir.name}", file.exists())
+            val keys = keyRegex.findAll(file.readText()).map { it.groupValues[1] }.toSet()
+            val missing = baseKeys - keys
+            assertTrue("Missing keys in ${dir.name}: $missing", missing.isEmpty())
+        }
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

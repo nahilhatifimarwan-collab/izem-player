@@ -86,6 +86,7 @@ import com.example.miplayerv13.database.AppDatabase
 import com.example.miplayerv13.database.PlaybackHistoryEvent
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.service.MediaPlaybackService
+import com.example.miplayerv13.streaming.IzemStreamResolver
 import com.example.miplayerv13.streaming.IzemYouTubeMusicEngine
 import com.example.miplayerv13.streaming.extractYouTubeVideoId
 import com.example.miplayerv13.streaming.isYouTubeStreamUri
@@ -367,6 +368,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         private set
     var currentTrackObj by mutableStateOf<TrackEntity?>(null)
         private set
+
+    var streamingErrorMessage by mutableStateOf<String?>(null)
+        private set
+    private var retriedStreamUri: String? = null
+
+    fun clearStreamingError() {
+        streamingErrorMessage = null
+    }
     var activeAudioSessionId by mutableIntStateOf(0)
         private set
     var currentSampleRate by mutableIntStateOf(0)
@@ -2338,6 +2347,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 if (playing) {
                     optimisticPlayRequestedAtMs = 0L
                     isPlaying = true
+                    streamingErrorMessage = null
+                    retriedStreamUri = null
                 } else if (p == null || (!p.playWhenReady && p.playbackState != Player.STATE_BUFFERING && !isOptimisticPlayActive(now))) {
                     optimisticPlayRequestedAtMs = 0L
                     isPlaying = false
@@ -2498,7 +2509,34 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                 djTransitionJob?.cancel()
                 crossfadeJob?.cancel()
                 MediaPlaybackService.instance?.cancelActiveDjTransition()
+
+                val failedTrack = currentTrackObj
+                val videoId = extractYouTubeVideoId(failedTrack?.uri)
+                if (failedTrack != null && videoId != null && retriedStreamUri != failedTrack.uri) {
+                    retriedStreamUri = failedTrack.uri
+                    streamingErrorMessage = null
+                    IzemStreamResolver.invalidate(videoId)
+                    val retryPlayer = resolveCommandPlayer()
+                    if (retryPlayer != null) {
+                        val resumeMs = currentPosition.coerceAtLeast(0L)
+                        runCatching {
+                            retryPlayer.setMediaItem(buildSafeMediaItem(failedTrack), resumeMs)
+                            retryPlayer.prepare()
+                            retryPlayer.playWhenReady = true
+                            retryPlayer.play()
+                            optimisticPlayRequestedAtMs = SystemClock.elapsedRealtime()
+                            isPlaying = true
+                            return
+                        }
+                    }
+                }
+
                 isPlaying = false
+                if (failedTrack != null && isYouTubeStreamUri(failedTrack.uri)) {
+                    streamingErrorMessage = error.cause?.message?.takeIf { it.isNotBlank() }
+                        ?: error.message?.takeIf { it.isNotBlank() }
+                        ?: "Streaming playback failed"
+                }
                 IzemWidgetHelper.updateAllWidgets(
                     context = getApplication(),
                     overrideTitle = trackTitle,
@@ -4046,6 +4084,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun playStreamTrack(track: TrackEntity, queue: List<TrackEntity>? = null) {
+        streamingErrorMessage = null
+        retriedStreamUri = null
         val initialQueue = queue?.takeIf { it.isNotEmpty() } ?: listOf(track)
         playTrack(track, queue = initialQueue)
 

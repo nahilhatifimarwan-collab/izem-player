@@ -2,16 +2,11 @@ package com.example.miplayerv13.streaming
 
 import com.example.miplayerv13.database.TrackEntity
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.io.OutputStreamWriter
-import java.net.HttpURLConnection
-import java.net.URL
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 const val IZEM_YT_SCHEME = "izem-yt://"
 
@@ -124,68 +119,17 @@ internal data class YtPlayerIdentity(
 object IzemYouTubeMusicEngine {
 
     private const val MUSIC_API_BASE = "https://music.youtube.com/youtubei/v1"
-    private const val YOUTUBE_API_BASE = "https://www.youtube.com/youtubei/v1"
     private const val MUSIC_ORIGIN = "https://music.youtube.com"
-    private const val WEB_USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
-    private const val WEB_REMIX_VERSION = "1.20260707.12.00"
-    private const val CONNECT_TIMEOUT_MS = 8_000
-    private const val READ_TIMEOUT_MS = 10_000
-
-    private val STREAM_CLIENTS = listOf(
-        YtPlayerIdentity(
-            clientName = "ANDROID_VR",
-            clientVersion = "1.65.10",
-            userAgent = "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
-            clientIdHeader = "28"
-        ),
-        YtPlayerIdentity(
-            clientName = "IOS",
-            clientVersion = "21.26.4",
-            userAgent = "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
-            clientIdHeader = "5"
-        ),
-        YtPlayerIdentity(
-            clientName = "ANDROID_MUSIC",
-            clientVersion = "8.39.42",
-            userAgent = "com.google.android.apps.youtube.music/8.39.42 (Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002) gzip",
-            clientIdHeader = "21"
-        )
-    )
-
-    private val visitorMutex = Mutex()
-    @Volatile
-    private var cachedVisitorData: String? = null
-    private val streamCache = ConcurrentHashMap<String, ResolvedAudioStream>()
+    private const val WEB_USER_AGENT = IzemPlayerClient.WEB_USER_AGENT
+    private const val WEB_REMIX_VERSION = "1.20250101.01.00"
+    private val JSON_MEDIA_TYPE = "application/json; charset=UTF-8".toMediaType()
 
     fun clearStreamCache() {
-        streamCache.clear()
+        IzemStreamResolver.clearCache()
     }
 
-    suspend fun ensureVisitorData(forceRefresh: Boolean = false): String? {
-        if (!forceRefresh && !cachedVisitorData.isNullOrBlank()) return cachedVisitorData
-        return visitorMutex.withLock {
-            if (!forceRefresh && !cachedVisitorData.isNullOrBlank()) return@withLock cachedVisitorData
-            val minted = withContext(Dispatchers.IO) {
-                runCatching {
-                    val body = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"$WEB_REMIX_VERSION","hl":"en","gl":"US"}}}"""
-                    val resp = postJson(
-                        url = "$MUSIC_API_BASE/visitor_id?prettyPrint=false",
-                        body = body,
-                        userAgent = WEB_USER_AGENT,
-                        origin = MUSIC_ORIGIN,
-                        clientId = "67",
-                        clientVersion = WEB_REMIX_VERSION
-                    )
-                    val root = parseJsonValue(resp) as? Map<*, *>
-                    val responseCtx = root?.get("responseContext") as? Map<*, *>
-                    responseCtx?.get("visitorData")?.toString()?.takeIf { it.isNotBlank() }
-                }.getOrNull()
-            }
-            if (!minted.isNullOrBlank()) cachedVisitorData = minted
-            cachedVisitorData
-        }
-    }
+    suspend fun ensureVisitorData(forceRefresh: Boolean = false): String? =
+        IzemStreamResolver.ensureVisitorData(forceRefresh = forceRefresh)
 
     suspend fun searchMusic(
         query: String,
@@ -220,21 +164,26 @@ object IzemYouTubeMusicEngine {
         val hl = Locale.getDefault().language.ifBlank { "en" }
         val gl = Locale.getDefault().country.ifBlank { "US" }
         val visitorJson = visitor?.let { ""","visitorData":"${escapeJson(it)}"""" }.orEmpty()
-        val body = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"$WEB_REMIX_VERSION","hl":"$hl","gl":"$gl"$visitorJson}},"browseId":"FEmusic_explore"}"""
 
-        val resp = runCatching {
-            postJson(
-                url = "$MUSIC_API_BASE/browse?prettyPrint=false",
-                body = body,
-                userAgent = WEB_USER_AGENT,
-                origin = MUSIC_ORIGIN,
-                clientId = "67",
-                clientVersion = WEB_REMIX_VERSION,
-                visitorData = visitor
-            )
-        }.getOrNull() ?: return@withContext emptyList()
+        for (browseId in listOf("FEmusic_explore", "FEmusic_home")) {
+            val body = """{"context":{"client":{"clientName":"WEB_REMIX","clientVersion":"$WEB_REMIX_VERSION","hl":"$hl","gl":"$gl"$visitorJson}},"browseId":"$browseId"}"""
+            val resp = runCatching {
+                postJson(
+                    url = "$MUSIC_API_BASE/browse?prettyPrint=false",
+                    body = body,
+                    userAgent = WEB_USER_AGENT,
+                    origin = MUSIC_ORIGIN,
+                    clientId = "67",
+                    clientVersion = WEB_REMIX_VERSION,
+                    visitorData = visitor
+                )
+            }.getOrNull() ?: continue
 
-        parseExploreShelvesJson(resp)
+            val parsed = parseExploreShelvesJson(resp)
+            if (parsed.isNotEmpty()) return@withContext parsed
+        }
+
+        emptyList()
     }
 
     suspend fun fetchBrowseTracks(browseId: String): List<TrackEntity> = withContext(Dispatchers.IO) {
@@ -286,60 +235,22 @@ object IzemYouTubeMusicEngine {
     }
 
     /**
-     * Resolves a direct playable audio stream URL for [videoId] using BitChord's native
-     * InnerTube client cascade (`ANDROID_VR` -> `IOS` -> `ANDROID_MUSIC`).
+     * Resolves a direct playable audio stream URL for [videoId] via [IzemStreamResolver]
+     * (native InnerTube fast-path -> NewPipeExtractor v0.26.3 failsafe + byte probe).
      */
     suspend fun resolveAudioStream(
         videoId: String,
         forceRefresh: Boolean = false
-    ): ResolvedAudioStream? = withContext(Dispatchers.IO) {
-        val cleanId = videoId.trim()
-        if (cleanId.isEmpty()) return@withContext null
-
-        if (!forceRefresh) {
-            streamCache[cleanId]?.let { cached ->
-                if (!cached.isExpired()) return@withContext cached
-            }
-        }
-
-        val visitor = ensureVisitorData(forceRefresh = forceRefresh)
-        for (client in STREAM_CLIENTS) {
-            val visitorJson = visitor?.let { ""","visitorData":"${escapeJson(it)}"""" }.orEmpty()
-            val body = """{"context":{"client":{"clientName":"${client.clientName}","clientVersion":"${client.clientVersion}","hl":"en","gl":"US"$visitorJson}},"videoId":"${escapeJson(cleanId)}","contentCheckOk":true,"racyCheckOk":true}"""
-            val resp = runCatching {
-                postJson(
-                    url = "$YOUTUBE_API_BASE/player?prettyPrint=false",
-                    body = body,
-                    userAgent = client.userAgent,
-                    origin = client.origin,
-                    clientId = client.clientIdHeader,
-                    clientVersion = client.clientVersion,
-                    visitorData = visitor
-                )
-            }.getOrNull() ?: continue
-
-            val resolved = parseBestAudioStreamJson(resp, cleanId, client)
-            if (resolved != null) {
-                streamCache[cleanId] = resolved
-                return@withContext resolved
-            }
-        }
-        null
-    }
+    ): ResolvedAudioStream? = runCatching {
+        IzemStreamResolver.resolve(videoId, forceRefresh = forceRefresh)
+    }.getOrNull()
 
     /**
      * Blocking variant for ExoPlayer's background loader thread (`DataSource.open`).
      */
-    fun resolveAudioStreamBlocking(videoId: String): ResolvedAudioStream? {
-        val cleanId = videoId.trim()
-        if (cleanId.isEmpty()) return null
-        streamCache[cleanId]?.let { cached ->
-            if (!cached.isExpired()) return cached
-        }
-        return kotlinx.coroutines.runBlocking {
-            resolveAudioStream(cleanId, forceRefresh = false)
-        }
-    }
+    fun resolveAudioStreamBlocking(videoId: String): ResolvedAudioStream? = runCatching {
+        IzemStreamResolver.resolveBlocking(videoId)
+    }.getOrNull()
 
     // =========================================================================
     // Pure Kotlin JSON Parsers (100% JVM unit-testable)
@@ -690,28 +601,25 @@ object IzemYouTubeMusicEngine {
         clientVersion: String? = null,
         visitorData: String? = null
     ): String {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            doOutput = true
-            setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-            setRequestProperty("User-Agent", userAgent)
-            setRequestProperty("Accept", "application/json")
-            origin?.let {
-                setRequestProperty("Origin", it)
-                setRequestProperty("Referer", "$it/")
-            }
-            clientId?.let { setRequestProperty("X-YouTube-Client-Name", it) }
-            clientVersion?.let { setRequestProperty("X-YouTube-Client-Version", it) }
-            visitorData?.let { setRequestProperty("X-Goog-Visitor-Id", it) }
+        val builder = Request.Builder()
+            .url(url)
+            .post(body.toRequestBody(JSON_MEDIA_TYPE))
+            .header("User-Agent", userAgent)
+            .header("Accept", "application/json")
+        origin?.let {
+            builder.header("Origin", it)
+            builder.header("Referer", "$it/")
         }
-        return try {
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
-            val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
-            if (stream == null) "" else BufferedReader(InputStreamReader(stream, Charsets.UTF_8)).use { it.readText() }
-        } finally {
-            conn.disconnect()
+        clientId?.let { builder.header("X-YouTube-Client-Name", it) }
+        clientVersion?.let { builder.header("X-YouTube-Client-Version", it) }
+        visitorData?.let { builder.header("X-Goog-Visitor-Id", it) }
+
+        return IzemStreamingHttp.client.newCall(builder.build()).execute().use { resp ->
+            val text = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw java.io.IOException("HTTP ${resp.code} from $url")
+            }
+            text
         }
     }
 

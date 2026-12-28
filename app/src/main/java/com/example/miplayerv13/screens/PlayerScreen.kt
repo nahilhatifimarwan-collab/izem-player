@@ -726,6 +726,8 @@ fun PlayerScreen(
                             currentTrackUri = currentTrackObj?.uri,
                             activeAccent = activeAccent,
                             sfProFont = sfProFont,
+                            playbackErrorMessage = viewModel.streamingErrorMessage,
+                            onDismissPlaybackError = { viewModel.clearStreamingError() },
                             onPlayStreamTrack = { track, queue ->
                                 viewModel.playStreamTrack(track, queue)
                             }

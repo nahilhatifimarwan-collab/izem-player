@@ -61,6 +61,8 @@ import com.example.miplayerv13.data.lyricsSourcePrefKeyForTrack
 import com.example.miplayerv13.data.parseLyricsSourcePreference
 import com.example.miplayerv13.service.resolveLockScreenLyricPair
 import com.example.miplayerv13.service.shouldShowLockScreenOverlay
+import com.example.miplayerv13.streaming.IzemPlayerClient
+import com.example.miplayerv13.streaming.IzemStreamResolver
 import com.example.miplayerv13.streaming.IzemYouTubeMusicEngine
 import com.example.miplayerv13.streaming.YtBrowseKind
 import com.example.miplayerv13.streaming.YtPlayerIdentity
@@ -1971,6 +1973,46 @@ class IzemAuditRegressionTest {
         assertEquals("izem-yt://oRdxUFDoQe0", radio[0].uri)
         assertEquals("Beat It", radio[0].title)
         assertEquals(258_000L, radio[0].durationMs)
+    }
+
+    @Test
+    fun izemPlayerClient_matchesClientHeadersAndChunkRanges() {
+        val vrUrl = "https://rr1---sn-abc.googlevideo.com/videoplayback?c=ANDROID_VR&cver=1.65.10&clen=4000000"
+        val vrClient = IzemPlayerClient.forStreamUrl(vrUrl)
+        assertEquals("ANDROID_VR", vrClient.clientName)
+        assertTrue(vrClient.mediaHeaders()["User-Agent"]!!.contains("vr.oculus/1.65.10"))
+        assertNull(vrClient.mediaHeaders()["Origin"])
+        assertEquals(IzemPlayerClient.NARROW_RANGE_BYTES, IzemPlayerClient.rangeBytesFor(vrUrl))
+
+        val iosUrl = "https://rr2---sn-xyz.googlevideo.com/videoplayback?c=IOS&cver=21.26.4&clen=4000000"
+        val iosClient = IzemPlayerClient.forStreamUrl(iosUrl)
+        assertEquals("IOS", iosClient.clientName)
+        assertTrue(iosClient.mediaHeaders()["User-Agent"]!!.contains("com.google.ios.youtube/21.26.4"))
+        assertEquals(IzemPlayerClient.RANGE_BYTES, IzemPlayerClient.rangeBytesFor(iosUrl))
+
+        val webRemixUrl = "https://rr3---sn-xyz.googlevideo.com/videoplayback?c=WEB_REMIX&cver=1.20250101.01.00"
+        val webRemixClient = IzemPlayerClient.forStreamUrl(webRemixUrl)
+        assertEquals("WEB_REMIX", webRemixClient.clientName)
+        assertEquals("https://music.youtube.com", webRemixClient.mediaHeaders()["Origin"])
+        assertEquals("https://music.youtube.com/", webRemixClient.mediaHeaders()["Referer"])
+        assertEquals(IzemPlayerClient.RANGE_BYTES, IzemPlayerClient.rangeBytesFor(webRemixUrl))
+
+        val androidMusicUrl = "https://rr4---sn-xyz.googlevideo.com/videoplayback?c=ANDROID_MUSIC&cver=8.39.42"
+        val androidMusicClient = IzemPlayerClient.forStreamUrl(androidMusicUrl)
+        assertEquals("ANDROID_MUSIC", androidMusicClient.clientName)
+        assertTrue(androidMusicClient.mediaHeaders()["User-Agent"]!!.contains("youtube.music/8.39.42"))
+
+        val nonGoogleUrl = "https://cdn.example.com/audio/track.mp3"
+        assertEquals(Long.MAX_VALUE, IzemPlayerClient.rangeBytesFor(nonGoogleUrl))
+    }
+
+    @Test
+    fun izemStreamResolver_extractsVisitorDataFromSwJsPayload() {
+        val fakeToken = "CgtoQ0hha1E2eE1wQTRBQVlnQkJHQUNBQVFnQkZnQkJBSQ%3D%3D"
+        val payload = ")]}'\n[[\"other\",123],[\"visitor\",\"$fakeToken\",null]]"
+        assertEquals(fakeToken, IzemStreamResolver.extractVisitorDataFromSwJs(payload))
+        assertNull(IzemStreamResolver.extractVisitorDataFromSwJs(")]}'\n[[\"no_token_here\"]]"))
+        assertNull(IzemStreamResolver.extractVisitorDataFromSwJs(""))
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

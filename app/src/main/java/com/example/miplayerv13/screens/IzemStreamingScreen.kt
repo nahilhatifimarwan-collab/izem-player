@@ -53,6 +53,8 @@ fun IzemStreamingScreen(
     activeAccent: Color,
     sfProFont: FontFamily,
     onPlayStreamTrack: (TrackEntity, List<TrackEntity>?) -> Unit,
+    playbackErrorMessage: String? = null,
+    onDismissPlaybackError: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = IzemTheme.colors
@@ -267,6 +269,47 @@ fun IzemStreamingScreen(
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (!playbackErrorMessage.isNullOrBlank()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp)
+                    .clip(ContinuousSquircle(14.dp))
+                    .background(Color(0xFF4A1F1F).copy(alpha = 0.90f))
+                    .border(0.75.dp, Color(0xFFE57373).copy(alpha = 0.55f), ContinuousSquircle(14.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ErrorOutline,
+                    contentDescription = null,
+                    tint = Color(0xFFFFB4AB),
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = playbackErrorMessage,
+                    color = Color(0xFFFFDAD6),
+                    fontFamily = sfProFont,
+                    fontSize = 12.5.sp,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = onDismissPlaybackError,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Dismiss",
+                        tint = Color(0xFFFFDAD6),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
         }
 
         if (isLoading) {

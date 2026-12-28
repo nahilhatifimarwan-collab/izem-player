@@ -38,3 +38,17 @@
 # Suppress harmless optional annotation/logging warnings
 -dontwarn org.slf4j.**
 -dontwarn javax.annotation.**
+
+# NewPipeExtractor / Rhino JS engine / nanojson / jsoup / protobuf-lite
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.classfile.** { *; }
+-keep class org.schabi.newpipe.** { *; }
+-keep class com.grack.nanojson.** { *; }
+-keep class org.jsoup.** { *; }
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+
+-dontwarn java.beans.**
+-dontwarn javax.script.**
+-dontwarn jdk.dynalink.**
+-dontwarn java.lang.management.**
+-dontwarn com.sun.nio.file.SensitivityWatchEventModifier

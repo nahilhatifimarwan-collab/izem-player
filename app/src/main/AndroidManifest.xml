@@ -51,6 +51,15 @@
             android:name=".service.IzemLockScreenOverlayService"
             android:exported="false" />
 
+        <activity
+            android:name=".service.IzemLockScreenActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="false"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <!-- WIDGET COMPACTO -->
         <receiver
             android:name=".widgets.IzemCompactWidgetProvider"

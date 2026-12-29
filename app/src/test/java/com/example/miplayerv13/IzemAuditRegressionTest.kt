@@ -5,7 +5,11 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import com.example.miplayerv13.audio.AudioOutputRoute
 import com.example.miplayerv13.audio.CozySynthState
+import com.example.miplayerv13.audio.DjTrackAnalysis
+import com.example.miplayerv13.audio.DjTransitionStyle
 import com.example.miplayerv13.audio.EbuR128Analyzer
+import com.example.miplayerv13.audio.IzemAutoMixPlanner
+import com.example.miplayerv13.audio.IzemSmartShuffleEngine
 import com.example.miplayerv13.audio.IzemSoundProfile
 import com.example.miplayerv13.audio.ReplayGainCalculator
 import com.example.miplayerv13.audio.ReplayGainMetadata
@@ -39,6 +43,7 @@ import com.example.miplayerv13.components.computeSmokedAcrylicPixel
 import com.example.miplayerv13.components.extractCleanQuoteLines
 import com.example.miplayerv13.components.formatHexColor
 import com.example.miplayerv13.components.hsvToRgbArgb
+import com.example.miplayerv13.components.isDolbyAtmosFormat
 import com.example.miplayerv13.components.isPointInsideQuad
 import com.example.miplayerv13.components.parseHexColorArgb
 import com.example.miplayerv13.components.resolveVinylSideLabel
@@ -1905,6 +1910,99 @@ class IzemAuditRegressionTest {
             assertTrue("$locale is missing keys: $missing", missing.isEmpty())
             assertTrue("$locale has extra keys: $extra", extra.isEmpty())
         }
+    }
+
+    @Test
+    fun smartShuffle_avoidsImmediateArtistRepeatsAndPreservesCatalog() {
+        val tracks = listOf(
+            sampleTrack("u1", "Billie Jean", "Thriller").copy(artist = "Michael Jackson"),
+            sampleTrack("u2", "Beat It", "Thriller").copy(artist = "Michael Jackson"),
+            sampleTrack("u3", "Thriller", "Thriller").copy(artist = "Michael Jackson"),
+            sampleTrack("u4", "Get Lucky", "RAM").copy(artist = "Daft Punk"),
+            sampleTrack("u5", "Instant Crush", "RAM").copy(artist = "Daft Punk"),
+            sampleTrack("u6", "Purple Rain", "Purple Rain").copy(artist = "Prince"),
+            sampleTrack("u7", "Starboy", "Starboy").copy(artist = "The Weeknd")
+        )
+        val shuffled = IzemSmartShuffleEngine.buildSmartShuffleQueue(
+            tracks = tracks,
+            currentTrack = tracks.first(),
+            recentUris = setOf("u2"),
+            random = kotlin.random.Random(42)
+        )
+        assertEquals(tracks.size, shuffled.size)
+        assertEquals("u1", shuffled.first().uri)
+        assertEquals("u2", shuffled.last().uri) // recently played deferred
+        assertTrue("Second track must not repeat anchor artist", shuffled[1].artist != shuffled[0].artist)
+        assertEquals(tracks.map { it.uri }.toSet(), shuffled.map { it.uri }.toSet())
+    }
+
+    @Test
+    fun autoMixPlanner_matchesBitChordTempoFoldingAndStyleSelection() {
+        // Half/double time fold: 64 BPM vs 128 BPM -> folded rate = 1.0 (BASS_SWAP)
+        val folded = IzemAutoMixPlanner.foldTempoRate(64f, 128f)
+        assertEquals(1.0, folded, 0.001)
+        assertTrue(IzemAutoMixPlanner.stretchAllowed(1.20))
+        assertFalse(IzemAutoMixPlanner.stretchAllowed(1.30))
+        assertTrue(IzemAutoMixPlanner.stretchAllowed(0.92))
+        assertFalse(IzemAutoMixPlanner.stretchAllowed(0.85))
+
+        val outClose = DjTrackAnalysis("a", 200_000L, bpm = 120f, cueInMs = 0L, fadeOutEndMs = 198_000L, energyDb = -10f)
+        val inClose = DjTrackAnalysis("b", 180_000L, bpm = 122f, cueInMs = 1_200L, fadeOutEndMs = 178_000L, energyDb = -11f)
+        val closePlan = IzemAutoMixPlanner.planMix(outClose, inClose, DjTransitionStyle.AUTO, 200_000L, 8_000L)
+        assertEquals(DjTransitionStyle.BASS_SWAP, closePlan.style)
+        assertTrue(closePlan.beatMatched)
+        assertEquals(1_200L, closePlan.cueInMs)
+        assertTrue(closePlan.mixOutTriggerMs >= 150_000L)
+
+        // Larger stretchable gap (100 vs 118 -> ~0.85? no 118 vs 100 -> 1.18 within +25%) -> FILTER_SWEEP
+        val outStretch = outClose.copy(bpm = 118f)
+        val inStretch = inClose.copy(bpm = 100f)
+        val sweepPlan = IzemAutoMixPlanner.planMix(outStretch, inStretch, DjTransitionStyle.AUTO, 200_000L, 8_000L)
+        assertEquals(DjTransitionStyle.FILTER_SWEEP, sweepPlan.style)
+        assertTrue(sweepPlan.beatMatched)
+
+        // Big energy drop -> ECHO_OUT
+        val inDrop = inClose.copy(energyDb = -22f)
+        val echoPlan = IzemAutoMixPlanner.planMix(outClose, inDrop, DjTransitionStyle.AUTO, 200_000L, 8_000L)
+        assertEquals(DjTransitionStyle.ECHO_OUT, echoPlan.style)
+    }
+
+    @Test
+    fun dolbyAtmosBadge_detectsSpatialFormatsOnly() {
+        assertTrue(isDolbyAtmosFormat("DOLBY ATMOS"))
+        assertTrue(isDolbyAtmosFormat("ATMOS"))
+        assertTrue(isDolbyAtmosFormat("E-AC-3 JOC"))
+        assertTrue(isDolbyAtmosFormat("AC-4"))
+        assertFalse(isDolbyAtmosFormat("FLAC"))
+        assertFalse(isDolbyAtmosFormat("ALAC"))
+        assertFalse(isDolbyAtmosFormat("MP3"))
+    }
+
+    @Test
+    fun linerNotesPriority_prefersEmbeddedThenGroqThenWikipediaThenItunes() {
+        val emb = AlbumLinerNotesRepository.resolveLinerNotesPriority(
+            embeddedNotes = "Embedded official sleeve notes from the 1982 master tape.",
+            onlineSummary = "Wikipedia summary text long enough to qualify.",
+            onlineCopyright = "Epic Records",
+            groqNotes = "Groq AI notes long enough to qualify here."
+        )
+        assertEquals(LinerNotesSource.EMBEDDED, emb.source)
+
+        val groq = AlbumLinerNotesRepository.resolveLinerNotesPriority(
+            embeddedNotes = null,
+            onlineSummary = "Wikipedia summary text long enough to qualify.",
+            onlineCopyright = "Epic Records",
+            groqNotes = "Groq AI notes long enough to qualify here."
+        )
+        assertEquals(LinerNotesSource.ONLINE_GROQ, groq.source)
+
+        val wiki = AlbumLinerNotesRepository.resolveLinerNotesPriority(
+            embeddedNotes = null,
+            onlineSummary = "Wikipedia summary text long enough to qualify.",
+            onlineCopyright = "Epic Records",
+            groqNotes = null
+        )
+        assertEquals(LinerNotesSource.ONLINE_WIKIPEDIA, wiki.source)
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

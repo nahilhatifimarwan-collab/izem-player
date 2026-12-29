@@ -47,6 +47,7 @@ import com.example.miplayerv13.audio.DjTrackAnalyzer
 import com.example.miplayerv13.audio.DjTransitionFilterProcessor
 import com.example.miplayerv13.audio.DjTransitionStyle
 import com.example.miplayerv13.audio.DjVisualFeed
+import com.example.miplayerv13.audio.IzemAutoMixPlanner
 import com.example.miplayerv13.audio.ReplayGainAudioProcessor
 import com.example.miplayerv13.audio.buildDjAwareExoPlayer
 import com.example.miplayerv13.widgets.IzemWidgetHelper
@@ -234,7 +235,48 @@ class MediaPlaybackService : MediaSessionService() {
             )
             noisyReceiverRegistered = true
         }
+        runCatching {
+            val screenFilter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            ContextCompat.registerReceiver(
+                this,
+                lockScreenReceiver,
+                screenFilter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            lockScreenReceiverRegistered = true
+        }
     }
+
+    private val lockScreenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != Intent.ACTION_SCREEN_ON) return
+            val enabled = getSharedPreferences("izem_studio_prefs", MODE_PRIVATE)
+                .getBoolean("lock_screen_overlay_enabled", false)
+            if (!enabled) return
+            val km = runCatching { getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager }.getOrNull()
+            val locked = km?.isKeyguardLocked == true
+            val playing = runCatching { activeDeck.isPlaying || activeDeck.playWhenReady }.getOrDefault(false)
+            if (locked && playing) {
+                runCatching {
+                    startActivity(
+                        Intent(this@MediaPlaybackService, IzemLockScreenActivity::class.java).apply {
+                            addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private var lockScreenReceiverRegistered: Boolean = false
 
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -488,17 +530,16 @@ class MediaPlaybackService : MediaSessionService() {
 
         val outBpm = outAnalysis?.bpm ?: 0f
         val inBpm = inAnalysis?.bpm ?: 0f
-        val beatMatchRate = DjMixCurve.computeBeatMatchRate(outBpm, inBpm)
-        val cueInMs = (inAnalysis?.cueInMs ?: 0L).coerceAtLeast(0L)
-
-        val resolvedStyle = DjMixCurve.resolveAutoStyle(
-            requested = requestedStyle,
-            outgoingTitle = outgoingTitle,
-            incomingTitle = incomingTitle,
-            trackDurationMs = outDeck.duration.coerceAtLeast(outgoingDurationMs),
-            outgoingBpm = outBpm,
-            incomingBpm = inBpm
+        val mixPlan = IzemAutoMixPlanner.planMix(
+            outAnalysis = outAnalysis,
+            inAnalysis = inAnalysis,
+            requestedStyle = requestedStyle,
+            outgoingDurationMs = outDeck.duration.coerceAtLeast(outgoingDurationMs),
+            maxOverlapMs = durationMs
         )
+        val beatMatchRate = mixPlan.tempoMatchRate.toFloat()
+        val cueInMs = mixPlan.cueInMs
+        val resolvedStyle = mixPlan.style
 
         var handedOff = false
         try {
@@ -749,6 +790,10 @@ class MediaPlaybackService : MediaSessionService() {
         if (noisyReceiverRegistered) {
             runCatching { unregisterReceiver(becomingNoisyReceiver) }
             noisyReceiverRegistered = false
+        }
+        if (lockScreenReceiverRegistered) {
+            runCatching { unregisterReceiver(lockScreenReceiver) }
+            lockScreenReceiverRegistered = false
         }
         if (instance === this) {
             instance = null

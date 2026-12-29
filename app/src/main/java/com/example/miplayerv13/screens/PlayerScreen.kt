@@ -58,6 +58,7 @@ import com.example.miplayerv13.R
 import com.example.miplayerv13.audio.DjTransitionStyle
 import com.example.miplayerv13.audio.SleepTimerMode
 import com.example.miplayerv13.components.*
+import com.example.miplayerv13.audio.IzemSmartShuffleEngine
 import com.example.miplayerv13.data.AudioTechnicalInfoExtractor
 import com.example.miplayerv13.data.rememberResolvedAlbumArt
 import com.example.miplayerv13.database.AppDatabase
@@ -250,11 +251,13 @@ fun PlayerScreen(
 
     // Adapt Android status & nav bar icon luminance to match Warm Ivory or Deep Obsidian mode cleanly
     SideEffect {
-        val window = (context as? Activity)?.window
-        if (window != null) {
-            val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = !effectiveIsDark
-            controller.isAppearanceLightNavigationBars = !effectiveIsDark
+        runCatching {
+            val window = (context as? Activity)?.window
+            if (window != null) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !effectiveIsDark
+                controller.isAppearanceLightNavigationBars = !effectiveIsDark
+            }
         }
     }
 
@@ -350,9 +353,10 @@ fun PlayerScreen(
             viewModel.playNext()
         } else if (smartShuffleEnabled && allTracks.size > 1) {
             val baseQueue = viewModel.currentQueue.ifEmpty { allTracks }
-            val smartOrder = AudioTechnicalInfoExtractor.buildDeterministicSmartShuffleQueue(
-                catalog = baseQueue,
-                anchorTrackUri = currentTrackObj?.uri ?: allTracks.first().uri
+            val smartOrder = IzemSmartShuffleEngine.buildSmartShuffleQueue(
+                tracks = baseQueue,
+                currentTrack = currentTrackObj ?: allTracks.first(),
+                recentUris = recentHistoryUris.toSet()
             )
             val curIdx = smartOrder.indexOfFirst { it.uri == currentTrackObj?.uri }
             val nextTarget = smartOrder.getOrNull(if (curIdx >= 0) (curIdx + 1) % smartOrder.size else 0)
@@ -474,16 +478,15 @@ fun PlayerScreen(
                         )
                 )
             } else {
-                // Warm Ivory Daylight wash + Nuvio cover ambient bloom
+                // Warm Ivory Daylight wash + Nuvio cover ambient bloom (full-bleed, zero horizontal cut line)
                 if (preBlurredLibraryCover != null && tintFactor > 0.05f) {
                     Image(
                         bitmap = preBlurredLibraryCover,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(380.dp)
-                            .graphicsLayer { alpha = (0.26f * tintFactor).coerceAtMost(0.36f) }
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = (0.24f * tintFactor).coerceAtMost(0.32f) }
                     )
                 }
                 Box(
@@ -574,7 +577,11 @@ fun PlayerScreen(
                             onTrackSelect = { track, list -> viewModel.playTrack(track, list) },
                             onShuffleAll = {
                                 if (allTracks.isNotEmpty()) {
-                                    val shuffled = allTracks.shuffled()
+                                    smartShuffleEnabled = true
+                                    val shuffled = IzemSmartShuffleEngine.buildSmartShuffleQueue(
+                                        tracks = allTracks,
+                                        recentUris = recentHistoryUris.toSet()
+                                    )
                                     viewModel.playTrack(shuffled.first(), shuffled)
                                 }
                             },
@@ -647,7 +654,11 @@ fun PlayerScreen(
                             },
                             onShuffleAll = {
                                 if (favTracks.isNotEmpty()) {
-                                    val shuffled = favTracks.shuffled()
+                                    smartShuffleEnabled = true
+                                    val shuffled = IzemSmartShuffleEngine.buildSmartShuffleQueue(
+                                        tracks = favTracks,
+                                        recentUris = recentHistoryUris.toSet()
+                                    )
                                     viewModel.playTrack(shuffled.first(), shuffled)
                                 }
                             },
@@ -2964,15 +2975,15 @@ private fun IzemGlobalSearchOverlay(
                                     CircleShape
                                 )
                                 .clickable { activeFilter = filter }
-                                .padding(horizontal = 13.dp, vertical = 7.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = izemStr(filter.labelRes),
                                 color = if (selected) Color(0xFF1A1713) else colors.textPrimary,
                                 fontFamily = sfProFont,
-                                fontSize = 12.5.sp,
+                                fontSize = 13.5.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                             )
                             Text(
@@ -3048,8 +3059,8 @@ private fun IzemGlobalSearchOverlay(
                 }
             } else {
                 LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    contentPadding = PaddingValues(bottom = 32.dp)
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    contentPadding = PaddingValues(bottom = 36.dp)
                 ) {
                     if (showTracks) {
                         item(key = "srch_group_tracks") {
@@ -3059,40 +3070,41 @@ private fun IzemGlobalSearchOverlay(
                                 sfProFont = sfProFont
                             ) {
                                 matchingTracks.forEachIndexed { idx, track ->
-                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 52.dp))
+                                    if (idx > 0) HorizontalDivider(color = colors.divider.copy(alpha = 0.65f), modifier = Modifier.padding(start = 74.dp))
                                     val durText = formatSearchDuration(track.durationMs)
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .heightIn(min = 74.dp)
                                             .clickable { onSelectTrack(track) }
-                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                            .padding(horizontal = 14.dp, vertical = 12.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(ContinuousSquircle(9.dp))
+                                                .size(56.dp)
+                                                .clip(RoundedCornerShape(6.dp))
                                                 .background(colors.surfaceElevated),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (track.albumArtPath != null) {
                                                 AsyncImage(model = track.albumArtPath, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                             } else {
-                                                Icon(Icons.Rounded.MusicNote, null, tint = colors.oakGrain, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Rounded.MusicNote, null, tint = colors.oakGrain, modifier = Modifier.size(24.dp))
                                             }
                                         }
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(track.title, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                            Text("${track.artist} · ${track.album}", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Spacer(modifier = Modifier.width(14.dp))
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            Text(track.title, color = colors.textPrimary, fontFamily = sfProFont, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text("${track.artist} · ${track.album}", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         }
                                         if (durText.isNotEmpty()) {
-                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Spacer(modifier = Modifier.width(10.dp))
                                             Text(
                                                 text = durText,
                                                 color = colors.textMuted,
                                                 fontFamily = sfProFont,
-                                                fontSize = 12.sp,
+                                                fontSize = 12.5.sp,
                                                 style = TextStyle(fontFeatureSettings = "tnum")
                                             )
                                         }

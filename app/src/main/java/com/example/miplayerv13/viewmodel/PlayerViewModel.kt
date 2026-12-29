@@ -1607,9 +1607,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleAutoMix(enabled: Boolean) {
         if (enabled) {
             djStyle = DjTransitionStyle.AUTO
-            if (crossfadeSeconds <= 0) {
-                crossfadeSeconds = 6
-                studioPrefs.edit().putInt("crossfade_sec", 6).apply()
+            if (crossfadeSeconds < 8) {
+                crossfadeSeconds = 8
+                studioPrefs.edit().putInt("crossfade_sec", 8).apply()
             }
             studioPrefs.edit().putString("dj_transition_style", DjTransitionStyle.AUTO.name).apply()
         } else {

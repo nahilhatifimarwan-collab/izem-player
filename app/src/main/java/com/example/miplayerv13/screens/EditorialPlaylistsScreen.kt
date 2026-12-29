@@ -254,21 +254,21 @@ fun EditorialPlaylistsScreen(
                                     arrayOf("audio/x-mpegurl", "audio/mpegurl", "application/vnd.apple.mpegurl", "audio/x-scpls", "text/plain", "*/*")
                                 )
                             }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.FileOpen,
                             contentDescription = stringResource(R.string.playlists_import_cd),
                             tint = colors.textPrimary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = stringResource(R.string.common_import),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
-                            fontSize = 12.5.sp,
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -279,21 +279,21 @@ fun EditorialPlaylistsScreen(
                             .background(colors.oakLight)
                             .border(0.75.dp, colors.oakBorder, CircleShape)
                             .appleSpringInteractive(enabled = true) { onCreateNewPlaylist() }
-                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = stringResource(R.string.playlists_create_cd),
                             tint = Color(0xFF1A1713),
-                            modifier = Modifier.size(17.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                         Text(
                             text = stringResource(R.string.common_new),
                             color = Color(0xFF1A1713),
                             fontFamily = sfProFont,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1261,12 +1261,12 @@ internal fun EditorialPlaylistDetailView(
                                 editTags = tags
                                 showEditDetailsDialog = true
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Icon(Icons.Rounded.Edit, null, tint = colors.textPrimary, modifier = Modifier.size(14.dp))
-                        Text(stringResource(R.string.playlists_edit_details), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                        Icon(Icons.Rounded.Edit, null, tint = colors.textPrimary, modifier = Modifier.size(17.dp))
+                        Text(stringResource(R.string.playlists_edit_details), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (allCatalogTracks.isNotEmpty()) {
                         Row(
@@ -1279,12 +1279,12 @@ internal fun EditorialPlaylistDetailView(
                                     addSearchQuery = ""
                                     showAddTracksDialog = true
                                 }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                                .padding(horizontal = 16.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
                         ) {
-                            Icon(Icons.Rounded.Add, null, tint = colors.accentText, modifier = Modifier.size(14.dp))
-                            Text(stringResource(R.string.playlists_add_songs), color = colors.accentText, fontFamily = sfProFont, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Rounded.Add, null, tint = colors.accentText, modifier = Modifier.size(18.dp))
+                            Text(stringResource(R.string.playlists_add_songs), color = colors.accentText, fontFamily = sfProFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1298,34 +1298,36 @@ internal fun EditorialPlaylistDetailView(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(ContinuousSquircle(14.dp))
+                                .heightIn(min = 50.dp)
+                                .clip(ContinuousSquircle(16.dp))
                                 .background(colors.textPrimary)
                                 .appleSpringInteractive(enabled = true) { onPlayAll() }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 14.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, null, tint = colors.surface, modifier = Modifier.size(19.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_play), color = colors.surface, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Icon(Icons.Rounded.PlayArrow, null, tint = colors.surface, modifier = Modifier.size(21.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_play), color = colors.surface, fontFamily = sfProFont, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(ContinuousSquircle(14.dp))
+                                .heightIn(min = 50.dp)
+                                .clip(ContinuousSquircle(16.dp))
                                 .background(colors.surface)
-                                .border(0.75.dp, colors.divider, ContinuousSquircle(14.dp))
+                                .border(0.75.dp, colors.divider, ContinuousSquircle(16.dp))
                                 .appleSpringInteractive(enabled = true) {
                                     onShuffleAll()
                                 }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 14.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.Shuffle, null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.action_shuffle), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Icon(Icons.Rounded.Shuffle, null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.action_shuffle), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

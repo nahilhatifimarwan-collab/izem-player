@@ -1,5 +1,6 @@
 package com.example.miplayerv13.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,8 +17,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +36,21 @@ import com.example.miplayerv13.utils.IzemHaptics
  * Real audio quality badge & DAC inspection modal.
  * Reports exact detected encoding parameters without inflating lossy formats or making unsupported promises.
  */
+/**
+ * Pure helper detecting Dolby Atmos / spatial audio format labels.
+ */
+fun isDolbyAtmosFormat(format: String): Boolean {
+    val u = format.uppercase()
+    return u.contains("ATMOS") ||
+        u.contains("EAC3") ||
+        u.contains("E-AC-3") ||
+        u.contains("AC-4") ||
+        u.contains("AC4") ||
+        u.contains("EC-3") ||
+        u.contains("JOC") ||
+        u.contains("DOLBY")
+}
+
 @Composable
 fun HiResAudioBadge(
     format: String,
@@ -49,11 +68,14 @@ fun HiResAudioBadge(
     var showInspectorDialog by remember { mutableStateOf(false) }
 
     val cleanFormat = format.uppercase().ifEmpty { "AUDIO" }
+    val isAtmos = isDolbyAtmosFormat(cleanFormat)
     val isLossless = cleanFormat.contains("FLAC") || cleanFormat.contains("WAV") ||
         cleanFormat.contains("ALAC") || cleanFormat.contains("DSD") || cleanFormat.contains("AIFF")
     val isHiRes = isLossless && (sampleRateHz > 48000 || bitDepth > 16)
 
-    val badgeTextColor = if (isHiRes) {
+    val badgeTextColor = if (isAtmos) {
+        if (colors.isDark) Color(0xFFBAE6FD) else Color(0xFF1E3A8A)
+    } else if (isHiRes) {
         if (colors.isDark) Color(0xFFEBD089) else Color(0xFF8C5B12)
     } else if (isLossless) {
         colors.accentText
@@ -61,7 +83,9 @@ fun HiResAudioBadge(
         colors.textSecondary
     }
 
-    val badgeBorderColor = if (isHiRes) {
+    val badgeBorderColor = if (isAtmos) {
+        if (colors.isDark) Color(0xFF60A5FA).copy(alpha = 0.65f) else Color(0xFF2563EB).copy(alpha = 0.55f)
+    } else if (isHiRes) {
         colors.oakMid.copy(alpha = 0.55f)
     } else if (isLossless) {
         colors.accentText.copy(alpha = 0.40f)
@@ -78,42 +102,83 @@ fun HiResAudioBadge(
         }
     } else "No disponible"
 
-    val labelText = buildString {
-        append(cleanFormat)
-        if (isLossless && bitDepth > 0 && sampleRateHz > 0) {
-            append(" · $bitDepth-bit / $sampleRateLabel")
-        } else if (bitrateKbps > 0) {
-            append(" · $bitrateKbps kbps")
+    val labelText = if (isAtmos) {
+        "Dolby Atmos"
+    } else {
+        buildString {
+            append(cleanFormat)
+            if (isLossless && bitDepth > 0 && sampleRateHz > 0) {
+                append(" · $bitDepth-bit / $sampleRateLabel")
+            } else if (bitrateKbps > 0) {
+                append(" · $bitrateKbps kbps")
+            }
         }
+    }
+
+    val badgeBgBrush = if (isAtmos) {
+        if (colors.isDark) {
+            Brush.horizontalGradient(
+                listOf(Color(0xFF0C4A6E).copy(alpha = 0.72f), Color(0xFF312E81).copy(alpha = 0.68f))
+            )
+        } else {
+            Brush.horizontalGradient(
+                listOf(Color(0xFFDBEAFE), Color(0xFFE0E7FF))
+            )
+        }
+    } else {
+        Brush.horizontalGradient(
+            listOf(badgeTextColor.copy(alpha = 0.14f), badgeTextColor.copy(alpha = 0.06f))
+        )
     }
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        badgeTextColor.copy(alpha = 0.14f),
-                        badgeTextColor.copy(alpha = 0.06f)
-                    )
-                )
-            )
-            .border(0.8.dp, badgeBorderColor, RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(if (isAtmos) 10.dp else 8.dp))
+            .background(badgeBgBrush)
+            .border(0.9.dp, badgeBorderColor, RoundedCornerShape(if (isAtmos) 10.dp else 8.dp))
             .clickable {
                 IzemHaptics.tick(context)
                 showInspectorDialog = true
             }
-            .padding(horizontal = 9.dp, vertical = 4.dp),
+            .padding(horizontal = if (isAtmos) 10.dp else 9.dp, vertical = 4.5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
+        if (isAtmos) {
+            // Minimal geometric double-D spatial emblem
+            Canvas(modifier = Modifier.size(width = 14.dp, height = 10.dp)) {
+                val h = size.height
+                val w = size.width
+                val stroke = Stroke(width = 1.5.dp.toPx())
+                drawArc(
+                    color = badgeTextColor,
+                    startAngle = -90f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(0f, 0.5f),
+                    size = Size(w * 0.62f, h - 1f),
+                    style = stroke
+                )
+                drawLine(badgeTextColor, Offset(w * 0.04f, 0.5f), Offset(w * 0.04f, h - 0.5f), strokeWidth = 1.5.dp.toPx())
+                drawArc(
+                    color = badgeTextColor,
+                    startAngle = 90f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.38f, 0.5f),
+                    size = Size(w * 0.62f, h - 1f),
+                    style = stroke
+                )
+                drawLine(badgeTextColor, Offset(w * 0.96f, 0.5f), Offset(w * 0.96f, h - 0.5f), strokeWidth = 1.5.dp.toPx())
+            }
+        }
         Text(
             text = labelText,
             color = badgeTextColor,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
-            letterSpacing = 0.4.sp
+            fontSize = if (isAtmos) 10.5.sp else 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = if (isAtmos) fontFamily else FontFamily.Monospace,
+            letterSpacing = if (isAtmos) 0.3.sp else 0.4.sp
         )
     }
 

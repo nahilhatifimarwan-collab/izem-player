@@ -706,14 +706,12 @@ class IzemLockScreenOverlayService : Service() {
         const val ACTION_STOP = "com.example.miplayerv13.overlay.STOP"
 
         fun sync(context: Context, enabled: Boolean) {
-            runCatching {
-                val intent = Intent(context, IzemLockScreenOverlayService::class.java).apply {
-                    action = if (enabled) ACTION_REFRESH else ACTION_STOP
-                }
-                if (enabled) {
-                    context.startService(intent)
-                } else {
-                    context.stopService(intent)
+            // Lock screen presentation is now driven by IzemLockScreenActivity launched safely
+            // from the foreground MediaPlaybackService on ACTION_SCREEN_ON (works on Android 10-15
+            // without background startService() crashes or Keyguard-hidden overlays).
+            if (!enabled) {
+                runCatching {
+                    context.stopService(Intent(context, IzemLockScreenOverlayService::class.java))
                 }
             }
         }

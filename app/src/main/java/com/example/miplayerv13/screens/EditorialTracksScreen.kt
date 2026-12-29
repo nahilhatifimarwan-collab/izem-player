@@ -180,7 +180,7 @@ fun EditorialTracksScreen(
 
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(46.dp)
                                 .clip(CircleShape)
                                 .background(if (showFilterBar) colors.oakLight else colors.surface)
                                 .border(0.75.dp, colors.divider, CircleShape)
@@ -194,8 +194,80 @@ fun EditorialTracksScreen(
                                 imageVector = if (showFilterBar) Icons.Rounded.Close else Icons.Rounded.Search,
                                 contentDescription = stringResource(R.string.tracks_filter_cd),
                                 tint = if (showFilterBar) Color(0xFF1A1713) else colors.textPrimary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(21.dp)
                             )
+                        }
+                    }
+
+                    // Editorial Magazine Featured Spotlight Card
+                    val spotlightTrack = displayedTracks.firstOrNull { it.title == currentTrackTitle }
+                        ?: displayedTracks.firstOrNull()
+                    if (spotlightTrack != null && localFilter.isBlank()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ContinuousSquircle(20.dp))
+                                .background(colors.surface)
+                                .border(0.8.dp, colors.divider, ContinuousSquircle(20.dp))
+                                .clickable { onTrackSelect(spotlightTrack, displayedTracks) }
+                                .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(colors.surfaceElevated),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (spotlightTrack.albumArtPath != null) {
+                                    AsyncImage(
+                                        model = spotlightTrack.albumArtPath,
+                                        contentDescription = spotlightTrack.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MusicNote,
+                                        contentDescription = null,
+                                        tint = colors.oakGrain,
+                                        modifier = Modifier.size(34.dp)
+                                    )
+                                }
+                            }
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = spotlightTrack.title,
+                                    color = colors.textPrimary,
+                                    fontFamily = sfProFont,
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = spotlightTrack.artist.ifBlank { stringResource(R.string.common_unknown_artist) },
+                                    color = colors.textSecondary,
+                                    fontFamily = sfProFont,
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (spotlightTrack.format.isNotBlank()) {
+                                    Text(
+                                        text = spotlightTrack.format.uppercase(),
+                                        color = colors.accentText,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -220,7 +292,7 @@ fun EditorialTracksScreen(
                         )
                     }
 
-                    // Action pills: Shuffle + Sort Menu
+                    // Action pills: Big comfortable Play + Shuffle + Sort Menu
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -229,10 +301,11 @@ fun EditorialTracksScreen(
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(ContinuousSquircle(14.dp))
+                                .heightIn(min = 48.dp)
+                                .clip(ContinuousSquircle(16.dp))
                                 .background(colors.textPrimary)
                                 .appleSpringInteractive(enabled = true) { onShuffleAll() }
-                                .padding(vertical = 11.dp),
+                                .padding(vertical = 13.dp),
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -240,14 +313,14 @@ fun EditorialTracksScreen(
                                 imageVector = Icons.Rounded.Shuffle,
                                 contentDescription = null,
                                 tint = colors.surface,
-                                modifier = Modifier.size(17.dp)
+                                modifier = Modifier.size(19.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.action_shuffle),
                                 color = colors.surface,
                                 fontFamily = sfProFont,
-                                fontSize = 13.5.sp,
+                                fontSize = 14.5.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -255,11 +328,12 @@ fun EditorialTracksScreen(
                         Box {
                             Row(
                                 modifier = Modifier
-                                    .clip(ContinuousSquircle(14.dp))
+                                    .heightIn(min = 48.dp)
+                                    .clip(ContinuousSquircle(16.dp))
                                     .background(colors.surface)
-                                    .border(0.75.dp, colors.divider, ContinuousSquircle(14.dp))
+                                    .border(0.75.dp, colors.divider, ContinuousSquircle(16.dp))
                                     .clickable { showSortMenu = true }
-                                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -349,13 +423,13 @@ fun EditorialTracksScreen(
                                         if (isCurrent) colors.accent.copy(alpha = 0.12f) else Color.Transparent
                                     )
                                     .clickable { onTrackSelect(track, displayedTracks) }
-                                    .padding(horizontal = 4.dp, vertical = 9.dp),
+                                    .padding(horizontal = 6.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(ContinuousSquircle(9.dp))
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(6.dp))
                                         .background(colors.surfaceElevated),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -400,7 +474,7 @@ fun EditorialTracksScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     val sub = buildString {
-                                        append(track.artist.ifBlank { "Artista desconocido" })
+                                        append(track.artist.ifBlank { stringResource(R.string.common_unknown_artist) })
                                         if (track.album.isNotBlank() && track.album != "Álbum local") {
                                             append(" · ${track.album}")
                                         }
@@ -442,9 +516,9 @@ fun EditorialTracksScreen(
                                     contentDescription = stringResource(R.string.action_favorite),
                                     tint = if (fav) Color(0xFFE11D48) else colors.textMuted,
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(44.dp)
                                         .clickable { onToggleFavorite(track) }
-                                        .padding(8.dp)
+                                        .padding(11.dp)
                                 )
 
                                 Icon(
@@ -452,9 +526,9 @@ fun EditorialTracksScreen(
                                     contentDescription = stringResource(R.string.common_more_options),
                                     tint = colors.textSecondary,
                                     modifier = Modifier
-                                        .size(36.dp)
+                                        .size(44.dp)
                                         .clickable { onMoreOptions(track) }
-                                        .padding(7.dp)
+                                        .padding(10.dp)
                                 )
                             }
                             HorizontalDivider(

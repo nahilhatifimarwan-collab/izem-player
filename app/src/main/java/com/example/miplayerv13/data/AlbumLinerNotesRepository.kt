@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 enum class LinerNotesSource(val badgeLabel: String) {
     EMBEDDED("Incrustado en archivo"),
+    ONLINE_GROQ("AI · Groq"),
     ONLINE_WIKIPEDIA("Online · Wikipedia"),
     ONLINE_ITUNES("Online · iTunes"),
     NONE("Sin notas disponibles")
@@ -36,7 +37,8 @@ object AlbumLinerNotesRepository {
     fun resolveLinerNotesPriority(
         embeddedNotes: String?,
         onlineSummary: String?,
-        onlineCopyright: String? = null
+        onlineCopyright: String? = null,
+        groqNotes: String? = null
     ): AlbumLinerNotesResult {
         val cleanEmbedded = embeddedNotes?.trim().orEmpty()
         if (cleanEmbedded.length >= 16) {
@@ -44,6 +46,14 @@ object AlbumLinerNotesRepository {
                 text = cleanEmbedded,
                 copyrightOrLabel = onlineCopyright?.trim().orEmpty(),
                 source = LinerNotesSource.EMBEDDED
+            )
+        }
+        val cleanGroq = groqNotes?.trim().orEmpty()
+        if (cleanGroq.length >= 20) {
+            return AlbumLinerNotesResult(
+                text = cleanGroq,
+                copyrightOrLabel = onlineCopyright?.trim().orEmpty(),
+                source = LinerNotesSource.ONLINE_GROQ
             )
         }
         val cleanWiki = onlineSummary?.trim().orEmpty()
@@ -86,7 +96,8 @@ object AlbumLinerNotesRepository {
         trackUri: String?,
         albumTitle: String,
         artistName: String,
-        onlineAllowed: Boolean = true
+        onlineAllowed: Boolean = true,
+        groqApiKey: String? = null
     ): AlbumLinerNotesResult = withContext(Dispatchers.IO) {
         val cacheKey = "${albumTitle.trim().lowercase()}|${artistName.trim().lowercase()}|${trackUri.orEmpty()}"
         memoryCache[cacheKey]?.let { return@withContext it }
@@ -116,16 +127,24 @@ object AlbumLinerNotesRepository {
             return@withContext restored
         }
 
-        // 3. Online fallback: Wikipedia REST Summary (es -> en) + iTunes Album copyright
+        // 3. Online fallback: Groq AI (if user configured key) -> Wikipedia REST (es -> en) -> iTunes copyright
         val cleanAlbum = OnlineMetadataEnricher.cleanQueryToken(albumTitle)
         val cleanArtist = OnlineMetadataEnricher.cleanQueryToken(artistName)
-        val wikiSummary = fetchWikipediaAlbumSummary(cleanAlbum, cleanArtist)
+        val effectiveGroqKey = groqApiKey?.trim()?.takeIf { it.isNotEmpty() }
+            ?: context.getSharedPreferences("izem_studio_prefs", Context.MODE_PRIVATE)
+                .getString("groq_api_key", "")?.trim()?.takeIf { it.isNotEmpty() }
+        val langTag = java.util.Locale.getDefault().language.ifBlank { "en" }
+        val groqSummary = if (effectiveGroqKey != null) {
+            fetchGroqAlbumNotes(cleanAlbum, cleanArtist, effectiveGroqKey, langTag)
+        } else null
+        val wikiSummary = if (groqSummary.isNullOrBlank()) fetchWikipediaAlbumSummary(cleanAlbum, cleanArtist) else null
         val itunesCopy = fetchItunesAlbumCopyright(cleanAlbum, cleanArtist)
 
         val resolved = resolveLinerNotesPriority(
             embeddedNotes = embedded,
             onlineSummary = wikiSummary,
-            onlineCopyright = itunesCopy
+            onlineCopyright = itunesCopy,
+            groqNotes = groqSummary
         )
 
         if (resolved.source != LinerNotesSource.NONE && resolved.text.isNotBlank()) {
@@ -159,6 +178,36 @@ object AlbumLinerNotesRepository {
                     .firstOrNull { it.length >= 24 && !it.equals(albumArtist, true) }
             } finally {
                 runCatching { mmr.release() }
+            }
+        }.getOrNull()
+    }
+
+    private fun fetchGroqAlbumNotes(album: String, artist: String, apiKey: String, lang: String): String? {
+        if (album.isBlank() && artist.isBlank()) return null
+        return runCatching {
+            val langName = if (lang.startsWith("es")) "Spanish" else "English"
+            val prompt = "Write concise, fascinating vinyl sleeve liner notes (3-4 short sentences, no markdown bullets) in $langName about the album \"$album\" by \"$artist\": mention recording era, production trivia, and what makes it special. Stick strictly to real music history."
+            val escapedPrompt = prompt.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ")
+            val body = """{"model":"llama-3.1-8b-instant","temperature":0.6,"max_tokens":260,"messages":[{"role":"system","content":"You are a concise, knowledgeable vinyl sleeve liner-notes historian."},{"role":"user","content":"$escapedPrompt"}]}"""
+            val conn = (java.net.URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 7_000
+                readTimeout = 10_000
+                doOutput = true
+                setRequestProperty("Authorization", "Bearer $apiKey")
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+            }
+            try {
+                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                if (conn.responseCode !in 200..299) return@runCatching null
+                val resp = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                OnlineMetadataEnricher.extractJsonString(resp, "content")
+                    ?.replace("\\n", "\n")
+                    ?.replace("\\\"", "\"")
+                    ?.trim()
+                    ?.takeIf { it.length >= 24 }
+            } finally {
+                conn.disconnect()
             }
         }.getOrNull()
     }

@@ -601,7 +601,7 @@ fun EditorialSettingsScreen(
                         if (settings.themeMode != IzemThemeMode.NUVIO_DYNAMIC) {
                             SettingsInsetDivider()
                             Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
@@ -678,7 +678,7 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Lock,
                             iconBg = Color(0xFF475569),
-                            title = "Lock screen player (Overlay)",
+                            title = stringResource(R.string.settings_lock_overlay_title),
                             subtitle = stringResource(R.string.settings_lock_overlay_sub),
                             checked = settings.lockScreenOverlayEnabled,
                             onCheckedChange = { wantEnable ->
@@ -785,7 +785,7 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.AutoMirrored.Rounded.VolumeUp,
                             iconBg = Color(0xFF2F855A),
-                            title = "Normalizar volumen (ReplayGain / R128)",
+                            title = stringResource(R.string.settings_normalize_rg_title),
                             subtitle = if (replayGainMode != ReplayGainMode.OFF) {
                                 "${replayGainMode.label} · Ajuste activo: $formattedRgDb"
                             } else {
@@ -927,7 +927,7 @@ fun EditorialSettingsScreen(
                                 icon = Icons.Rounded.Palette,
                                 iconTint = Color(0xFF8C5A2B),
                                 iconBg = Color(0xFFEBDAC0),
-                                title = "Cristal y acento",
+                                title = stringResource(R.string.settings_adv_glass_title),
                                 valueSummary = if (settings.themeMode == IzemThemeMode.CUSTOM_HEX) {
                                     settings.customAccentHex
                                 } else {
@@ -941,7 +941,7 @@ fun EditorialSettingsScreen(
                                 icon = Icons.Rounded.GraphicEq,
                                 iconTint = Color(0xFFF7F4EE),
                                 iconBg = Color(0xFFC27227),
-                                title = "DSP, DJ y velocidad",
+                                title = stringResource(R.string.settings_adv_dsp_title),
                                 valueSummary = "${djStyle.label} · ${String.format("%.2fx", currentSpeed)}",
                                 sfProFont = sfProFont,
                                 onClick = { subScreen = SettingsSubScreen.AUDIO }
@@ -961,7 +961,7 @@ fun EditorialSettingsScreen(
                                 icon = Icons.Rounded.Speed,
                                 iconTint = Color(0xFFF7F4EE),
                                 iconBg = Color(0xFF2F855A),
-                                title = "Rendimiento y movimiento",
+                                title = stringResource(R.string.settings_adv_perf_title),
                                 valueSummary = capabilities.effectiveProfile.label,
                                 sfProFont = sfProFont,
                                 onClick = { subScreen = SettingsSubScreen.PERFORMANCE }
@@ -971,7 +971,7 @@ fun EditorialSettingsScreen(
                                 icon = Icons.Rounded.SaveAlt,
                                 iconTint = Color(0xFF1A1510),
                                 iconBg = Color(0xFFDFBE91),
-                                title = "Copias de seguridad",
+                                title = stringResource(R.string.settings_adv_backup_title),
                                 valueSummary = "Exportar o restaurar JSON",
                                 sfProFont = sfProFont,
                                 onClick = { subScreen = SettingsSubScreen.BACKUP }
@@ -981,7 +981,7 @@ fun EditorialSettingsScreen(
                                 icon = Icons.Rounded.Widgets,
                                 iconTint = Color(0xFFF7F4EE),
                                 iconBg = Color(0xFF805AD5),
-                                title = "Widgets",
+                                title = stringResource(R.string.settings_adv_widgets_title),
                                 valueSummary = "Escritorio",
                                 sfProFont = sfProFont,
                                 onClick = { subScreen = SettingsSubScreen.WIDGETS }
@@ -993,7 +993,7 @@ fun EditorialSettingsScreen(
 
             SettingsSubScreen.APPEARANCE -> {
                 item(key = "app_mode") {
-                    SettingsSectionTitle("Tema principal", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_main_theme_section), sfProFont)
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
@@ -1080,7 +1080,7 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "app_animated_cover") {
-                    SettingsSectionTitle("Portadas animadas", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_animated_covers_section), sfProFont)
                     SettingsGroupBox {
                         Column(
                             modifier = Modifier.padding(14.dp),
@@ -1124,7 +1124,7 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "app_glass") {
-                    SettingsSectionTitle("Materiales Liquid Glass", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_liquid_glass_section), sfProFont)
                     SettingsGroupBox {
                         SettingsSliderRow(
                             title = stringResource(R.string.settings_glass_density),
@@ -1136,7 +1136,7 @@ fun EditorialSettingsScreen(
                         )
                         SettingsInsetDivider()
                         SettingsSliderRow(
-                            title = "Desenfoque de profundidad",
+                            title = stringResource(R.string.settings_depth_blur_title),
                             valueText = "${(settings.blurIntensityMultiplier * 100).toInt()}%",
                             value = settings.blurIntensityMultiplier,
                             range = 0.4f..1.5f,
@@ -1149,7 +1149,7 @@ fun EditorialSettingsScreen(
 
             SettingsSubScreen.AUDIO -> {
                 item(key = "audio_dsp") {
-                    SettingsSectionTitle("Procesamiento DSP real", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_real_dsp_section), sfProFont)
                     SettingsGroupBox {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Album,
@@ -1194,7 +1194,7 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.GraphicEq,
                             iconBg = Color(0xFFC27227),
-                            title = "AutoMix inteligente",
+                            title = stringResource(R.string.settings_automix_smart_title),
                             subtitle = if (djStyle != DjTransitionStyle.OFF) {
                                 stringResource(R.string.settings_crossfade_on, settings.crossfadeSeconds.coerceAtLeast(6))
                             } else {
@@ -1218,7 +1218,7 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Equalizer,
                             iconBg = Color(0xFF475569),
-                            title = "Visualizador FFT Hardware (experimental)",
+                            title = stringResource(R.string.settings_fft_visualizer_title),
                             subtitle = stringResource(R.string.settings_visualizer_sub),
                             checked = settings.fftVisualizerEnabled,
                             onCheckedChange = { settings.updateFftVisualizerEnabled(it) },
@@ -1228,7 +1228,7 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "audio_speed_pitch") {
-                    SettingsSectionTitle("Velocidad y Tono independientes", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_speed_pitch_section), sfProFont)
                     SettingsGroupBox {
                         Box(modifier = Modifier.padding(14.dp)) {
                             MetricSpeedAndPitchCard(
@@ -1248,7 +1248,7 @@ fun EditorialSettingsScreen(
 
             SettingsSubScreen.LIBRARY -> {
                 item(key = "lib_sources") {
-                    SettingsSectionTitle("Carpetas, escaneo y transparencia", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_folders_scan_section), sfProFont)
                     SettingsGroupBox {
                         SettingsActionRow(
                             icon = Icons.Rounded.FolderOpen,
@@ -1276,7 +1276,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.Refresh,
                             iconBg = Color(0xFF2B6CB0),
-                            title = "Re-escanear biblioteca",
+                            title = stringResource(R.string.settings_rescan_lib_title),
                             subtitle = stringResource(R.string.settings_rescan_sub_safe),
                             onClick = onRescanLibrary,
                             sfProFont = sfProFont
@@ -1315,7 +1315,7 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.FilterAlt,
                             iconBg = Color(0xFF4A5568),
-                            title = "Omitir clips menores de 5 s",
+                            title = stringResource(R.string.settings_skip_short_title),
                             subtitle = stringResource(R.string.settings_short_filter_sub),
                             checked = settings.skipShortAudioFiles,
                             onCheckedChange = { settings.updateSkipShort(it) },
@@ -1325,7 +1325,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.LibraryMusic,
                             iconBg = Color(0xFF8B5CF6),
-                            title = "Cargar Michael Jackson (Thriller MP3)",
+                            title = stringResource(R.string.settings_load_demo_title),
                             subtitle = stringResource(R.string.settings_install_sample_sub),
                             onClick = onLoadDemoTracks,
                             sfProFont = sfProFont
@@ -1335,7 +1335,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.AutoMirrored.Rounded.FactCheck,
                             iconTint = Color.White,
                             iconBg = Color(0xFF9C4221),
-                            title = "Ver archivos omitidos",
+                            title = stringResource(R.string.settings_view_omitted_title),
                             valueSummary = "${omittedTracks.size} elementos con motivo registrado",
                             sfProFont = sfProFont,
                             onClick = { subScreen = SettingsSubScreen.OMITTED }
@@ -1344,12 +1344,12 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "lib_lyrics") {
-                    SettingsSectionTitle("Letras sincronizadas", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_synced_lyrics_section), sfProFont)
                     SettingsGroupBox {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Lyrics,
                             iconBg = Color(0xFFB83280),
-                            title = "Letras incrustadas + Online",
+                            title = stringResource(R.string.settings_embedded_online_lyrics_title),
                             subtitle = stringResource(R.string.settings_online_lyrics_detail),
                             checked = settings.musixmatchSyncEnabled,
                             onCheckedChange = { settings.updateMusixmatch(it) },
@@ -1425,7 +1425,7 @@ fun EditorialSettingsScreen(
 
             SettingsSubScreen.PERFORMANCE -> {
                 item(key = "perf_diag") {
-                    SettingsSectionTitle("Capacidades reales del dispositivo", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_device_caps_section), sfProFont)
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
@@ -1474,12 +1474,12 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "perf_motion") {
-                    SettingsSectionTitle("Accesibilidad y movimiento", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_accessibility_section), sfProFont)
                     SettingsGroupBox {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.AccessibilityNew,
                             iconBg = Color(0xFF475569),
-                            title = "Reducir animaciones y elasticidad",
+                            title = stringResource(R.string.settings_reduce_motion_title),
                             subtitle = stringResource(R.string.settings_perf_reduced_motion_sub),
                             checked = settings.reduceMotion,
                             onCheckedChange = { settings.updateReduceMotion(it) },
@@ -1520,7 +1520,7 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.AutoAwesome,
                             iconBg = Color(0xFFD9872E),
-                            title = "Registrar escucha para Wrapped",
+                            title = stringResource(R.string.settings_wrapped_record_title),
                             subtitle = stringResource(R.string.settings_wrapped_record_detail),
                             checked = wrappedEnabled,
                             onCheckedChange = { wantEnable ->
@@ -1613,7 +1613,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.UploadFile,
                             iconBg = Color(0xFF2F855A),
-                            title = "Exportar copia de seguridad (.json)",
+                            title = stringResource(R.string.settings_export_json_title),
                             subtitle = stringResource(R.string.settings_backup_export_sub),
                             onClick = {
                                 val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
@@ -1625,7 +1625,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.UploadFile,
                             iconBg = Color(0xFF6B46C1),
-                            title = "Exportar en formato BitChord (.json)",
+                            title = stringResource(R.string.settings_export_bitchord_title),
                             subtitle = stringResource(R.string.settings_backup_bitchord_sub),
                             onClick = {
                                 val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
@@ -1637,7 +1637,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.Download,
                             iconBg = Color(0xFF2B6CB0),
-                            title = "Importar y validar copia existente",
+                            title = stringResource(R.string.settings_import_json_title),
                             subtitle = stringResource(R.string.settings_backup_import_sub),
                             onClick = {
                                 importBackupLauncher.launch(arrayOf("application/json", "text/*"))
@@ -1648,7 +1648,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.DataObject,
                             iconBg = Color(0xFF8C5A2B),
-                            title = "Inspeccionar o copiar mi JSON",
+                            title = stringResource(R.string.settings_inspect_json_title),
                             subtitle = stringResource(R.string.settings_backup_view_json_sub),
                             onClick = {
                                 scope.launch {
@@ -1693,7 +1693,7 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.Refresh,
                             iconBg = Color(0xFFD9872E),
-                            title = "Sincronizar widgets ahora",
+                            title = stringResource(R.string.settings_sync_widgets_title),
                             subtitle = widgetSyncMessage ?: stringResource(R.string.settings_widgets_sync_sub),
                             onClick = {
                                 IzemWidgetHelper.updateAllWidgets(context)

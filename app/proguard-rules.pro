@@ -38,3 +38,9 @@
 # Suppress harmless optional annotation/logging warnings
 -dontwarn org.slf4j.**
 -dontwarn javax.annotation.**
+
+# BitChord vendored FFmpeg audio decoder (ALAC / AC-3 / E-AC-3 Atmos / AC-4 / DTS / TrueHD)
+-keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder {
+    private java.nio.ByteBuffer growOutputBuffer(androidx.media3.decoder.SimpleDecoderOutputBuffer, int);
+}

@@ -62,20 +62,28 @@ data class IzemThemeColors(
 )
 
 private fun colorToHsvArray(c: Color): FloatArray {
-    val r = c.red.coerceIn(0f, 1f)
-    val g = c.green.coerceIn(0f, 1f)
-    val b = c.blue.coerceIn(0f, 1f)
+    val r = if (c.red.isFinite()) c.red.coerceIn(0f, 1f) else 0f
+    val g = if (c.green.isFinite()) c.green.coerceIn(0f, 1f) else 0f
+    val b = if (c.blue.isFinite()) c.blue.coerceIn(0f, 1f) else 0f
     val max = maxOf(r, g, b)
     val min = minOf(r, g, b)
     val delta = max - min
-    val h = when {
+    val rawH = when {
         delta <= 1e-5f -> 0f
         max == r -> 60f * (((g - b) / delta) % 6f)
         max == g -> 60f * (((b - r) / delta) + 2f)
         else -> 60f * (((r - g) / delta) + 4f)
-    }.let { if (it < 0f) it + 360f else it }
-    val s = if (max <= 1e-5f) 0f else delta / max
-    return floatArrayOf(h, s, max)
+    }
+    val h = if (rawH.isFinite()) ((rawH % 360f) + 360f) % 360f else 0f
+    val s = if (max <= 1e-5f || !delta.isFinite()) 0f else (delta / max).coerceIn(0f, 1f)
+    return floatArrayOf(h, s, max.coerceIn(0f, 1f))
+}
+
+private fun safeColorHsv(h: Float, s: Float, v: Float): Color {
+    val safeH = if (h.isFinite()) ((h % 360f) + 360f) % 360f else 0f
+    val safeS = if (s.isFinite()) s.coerceIn(0f, 1f) else 0f
+    val safeV = if (v.isFinite()) v.coerceIn(0f, 1f) else 0f
+    return Color.hsv(safeH, safeS, safeV)
 }
 
 /**
@@ -91,7 +99,7 @@ fun computeAccessibleAccent(rawAccent: Color, isDark: Boolean): Color {
         hsv[1] = hsv[1].coerceIn(0.42f, 0.88f)
         hsv[2] = hsv[2].coerceIn(0.36f, 0.62f)
     }
-    return Color.hsv(hsv[0].coerceIn(0f, 360f), hsv[1].coerceIn(0f, 1f), hsv[2].coerceIn(0f, 1f))
+    return safeColorHsv(hsv[0], hsv[1], hsv[2])
 }
 
 fun contrastForegroundOn(bg: Color): Color {
@@ -103,14 +111,14 @@ private fun clampDarkWash(color: Color, maxBrightness: Float = 0.16f): Color {
     val hsv = colorToHsvArray(color)
     hsv[1] = hsv[1].coerceAtMost(0.75f)
     hsv[2] = hsv[2].coerceAtMost(maxBrightness)
-    return Color.hsv(hsv[0].coerceIn(0f, 360f), hsv[1].coerceIn(0f, 1f), hsv[2].coerceIn(0f, 1f))
+    return safeColorHsv(hsv[0], hsv[1], hsv[2])
 }
 
 private fun clampLightTint(color: Color, minBrightness: Float = 0.45f): Color {
     val hsv = colorToHsvArray(color)
     hsv[1] = hsv[1].coerceIn(0.28f, 0.85f)
     hsv[2] = hsv[2].coerceAtLeast(minBrightness)
-    return Color.hsv(hsv[0].coerceIn(0f, 360f), hsv[1].coerceIn(0f, 1f), hsv[2].coerceIn(0f, 1f))
+    return safeColorHsv(hsv[0], hsv[1], hsv[2])
 }
 
 fun buildIzemThemeColors(

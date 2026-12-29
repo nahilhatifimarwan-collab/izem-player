@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -179,7 +181,7 @@ fun EditorialArtistsScreen(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "Artistas",
+                    text = stringResource(R.string.nav_artists),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 30.sp,
@@ -187,7 +189,7 @@ fun EditorialArtistsScreen(
                     letterSpacing = (-0.8).sp
                 )
                 Text(
-                    text = "${artistList.size} intérpretes",
+                    text = stringResource(R.string.artists_count_sub, artistList.size),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -221,7 +223,7 @@ fun EditorialArtistsScreen(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "En foco",
+                            text = stringResource(R.string.artists_in_spotlight),
                             color = colors.accentText,
                             fontFamily = sfProFont,
                             fontSize = 11.5.sp,
@@ -237,7 +239,7 @@ fun EditorialArtistsScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${spotlightArtist.albumCount} álbumes · ${spotlightArtist.trackCount} pistas",
+                            text = stringResource(R.string.artists_albums_tracks, spotlightArtist.albumCount, spotlightArtist.trackCount),
                             color = colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 12.5.sp
@@ -254,7 +256,7 @@ fun EditorialArtistsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = "Reproducir artista",
+                            contentDescription = stringResource(R.string.artists_play_artist),
                             tint = colors.surface,
                             modifier = Modifier.size(21.dp)
                         )
@@ -297,7 +299,7 @@ fun EditorialArtistsScreen(
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "${artist.albumCount} álb. · ${artist.trackCount} pistas",
+                            text = stringResource(R.string.artists_albums_short_tracks, artist.albumCount, artist.trackCount),
                             color = colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 11.5.sp,
@@ -413,13 +415,13 @@ internal fun EditorialArtistDetailView(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Volver a Artistas",
+                    contentDescription = stringResource(R.string.artists_back_to_artists),
                     tint = colors.textPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Artistas",
+                    text = stringResource(R.string.nav_artists),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -474,7 +476,7 @@ internal fun EditorialArtistDetailView(
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "${albums.size} álbumes · ${tracks.size} canciones",
+                    text = stringResource(R.string.artists_albums_songs, albums.size, tracks.size),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 13.5.sp
@@ -498,7 +500,7 @@ internal fun EditorialArtistDetailView(
                         modifier = Modifier.size(19.dp)
                     )
                     Text(
-                        text = "Reproducir artista",
+                        text = stringResource(R.string.artists_play_artist),
                         color = colors.surface,
                         fontFamily = sfProFont,
                         fontSize = 13.5.sp,
@@ -512,7 +514,7 @@ internal fun EditorialArtistDetailView(
             item(key = "artist_discography") {
                 Column(modifier = Modifier.padding(top = 16.dp, bottom = 10.dp)) {
                     Text(
-                        text = "Discografía",
+                        text = stringResource(R.string.artists_discography),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 19.sp,
@@ -567,7 +569,7 @@ internal fun EditorialArtistDetailView(
 
         item(key = "artist_tracks_hdr") {
             Text(
-                text = "Canciones",
+                text = stringResource(R.string.nav_tracks),
                 color = colors.textPrimary,
                 fontFamily = sfProFont,
                 fontSize = 19.sp,
@@ -619,7 +621,7 @@ internal fun EditorialArtistDetailView(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = track.album.ifBlank { "Álbum local" },
+                            text = track.album.ifBlank { stringResource(R.string.common_local_album) },
                             color = colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 12.sp,
@@ -635,7 +637,7 @@ internal fun EditorialArtistDetailView(
 
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Añadir a cola",
+                        contentDescription = stringResource(R.string.common_add_to_queue),
                         tint = colors.textSecondary,
                         modifier = Modifier
                             .size(30.dp)

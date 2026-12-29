@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -160,7 +162,7 @@ fun EditorialTracksScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Canciones",
+                                text = stringResource(R.string.nav_tracks),
                                 color = colors.textPrimary,
                                 fontFamily = sfProFont,
                                 fontSize = 30.sp,
@@ -168,7 +170,7 @@ fun EditorialTracksScreen(
                                 letterSpacing = (-0.8).sp
                             )
                             Text(
-                                text = "${displayedTracks.size} pistas · ${currentSortOrder.label}",
+                                text = stringResource(R.string.tracks_count_sort, displayedTracks.size, currentSortOrder.label),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 13.sp,
@@ -190,7 +192,7 @@ fun EditorialTracksScreen(
                         ) {
                             Icon(
                                 imageVector = if (showFilterBar) Icons.Rounded.Close else Icons.Rounded.Search,
-                                contentDescription = "Filtrar canciones",
+                                contentDescription = stringResource(R.string.tracks_filter_cd),
                                 tint = if (showFilterBar) Color(0xFF1A1713) else colors.textPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -202,7 +204,7 @@ fun EditorialTracksScreen(
                             value = localFilter,
                             onValueChange = { localFilter = it },
                             placeholder = {
-                                Text("Filtrar título, artista o álbum...", color = colors.textMuted, fontSize = 13.sp)
+                                Text(stringResource(R.string.tracks_filter_hint), color = colors.textMuted, fontSize = 13.sp)
                             },
                             singleLine = true,
                             shape = ContinuousSquircle(14.dp),
@@ -242,7 +244,7 @@ fun EditorialTracksScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Aleatorio",
+                                text = stringResource(R.string.action_shuffle),
                                 color = colors.surface,
                                 fontFamily = sfProFont,
                                 fontSize = 13.5.sp,
@@ -263,7 +265,7 @@ fun EditorialTracksScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.Sort,
-                                    contentDescription = "Ordenar",
+                                    contentDescription = stringResource(R.string.tracks_sort_cd),
                                     tint = colors.textPrimary,
                                     modifier = Modifier.size(17.dp)
                                 )
@@ -437,7 +439,7 @@ fun EditorialTracksScreen(
 
                                 Icon(
                                     imageVector = if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                    contentDescription = "Favorito",
+                                    contentDescription = stringResource(R.string.action_favorite),
                                     tint = if (fav) Color(0xFFE11D48) else colors.textMuted,
                                     modifier = Modifier
                                         .size(36.dp)
@@ -447,7 +449,7 @@ fun EditorialTracksScreen(
 
                                 Icon(
                                     imageVector = Icons.Rounded.MoreVert,
-                                    contentDescription = "Más opciones",
+                                    contentDescription = stringResource(R.string.common_more_options),
                                     tint = colors.textSecondary,
                                     modifier = Modifier
                                         .size(36.dp)

@@ -1,5 +1,6 @@
 package com.example.miplayerv13.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -91,12 +92,11 @@ fun EditorialHomeScreen(
 ) {
     val colors = IzemTheme.colors
 
-    val greeting = remember {
-        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-            in 6..12 -> "Buenos días"
-            in 13..20 -> "Buenas tardes"
-            else -> "Buenas noches"
-        }
+    val currentHour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val greeting = when (currentHour) {
+        in 6..12 -> stringResource(R.string.home_greeting_morning)
+        in 13..20 -> stringResource(R.string.home_greeting_afternoon)
+        else -> stringResource(R.string.home_greeting_evening)
     }
 
     val albums = remember(allTracks) {
@@ -211,12 +211,12 @@ fun EditorialHomeScreen(
                     }
                     HomeUtilityIcon(
                         icon = if (colors.isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = "Cambiar tema",
+                        contentDescription = stringResource(R.string.common_toggle_theme),
                         onClick = onToggleAppearance
                     )
                     HomeUtilityIcon(
                         icon = Icons.Rounded.CreateNewFolder,
-                        contentDescription = "Añadir carpeta",
+                        contentDescription = stringResource(R.string.common_add_folder),
                         onClick = onOpenFolderPicker
                     )
                 }
@@ -304,7 +304,7 @@ fun EditorialHomeScreen(
                                 }
                                 Icon(
                                     imageVector = Icons.Rounded.PlayCircleFilled,
-                                    contentDescription = "Reproducir",
+                                    contentDescription = stringResource(R.string.action_play),
                                     tint = colors.accentText,
                                     modifier = Modifier.size(28.dp)
                                 )
@@ -314,7 +314,7 @@ fun EditorialHomeScreen(
 
                             Column {
                                 Text(
-                                    text = "En rotación",
+                                    text = stringResource(R.string.home_in_rotation),
                                     color = colors.textSecondary,
                                     fontFamily = sfProFont,
                                     fontSize = 11.5.sp,
@@ -382,7 +382,7 @@ fun EditorialHomeScreen(
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Tu resumen local",
+                                    text = stringResource(R.string.home_wrapped_sub),
                                     color = Color(0xFF5D4830),
                                     fontFamily = sfProFont,
                                     fontSize = 11.5.sp,
@@ -414,7 +414,7 @@ fun EditorialHomeScreen(
                                     letterSpacing = (-0.5).sp
                                 )
                                 Text(
-                                    text = "Pistas en archivo",
+                                    text = stringResource(R.string.home_tracks_in_archive),
                                     color = colors.textSecondary,
                                     fontFamily = sfProFont,
                                     fontSize = 11.5.sp,
@@ -437,7 +437,7 @@ fun EditorialHomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Estantería en Vinilo",
+                            text = stringResource(R.string.home_vinyl_shelf),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 21.sp,
@@ -445,7 +445,7 @@ fun EditorialHomeScreen(
                             letterSpacing = (-0.4).sp
                         )
                         Text(
-                            text = "Ver todos",
+                            text = stringResource(R.string.home_see_all),
                             color = colors.accentText,
                             fontFamily = sfProFont,
                             fontSize = 13.5.sp,
@@ -529,7 +529,7 @@ fun EditorialHomeScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${albumTrack.artist.ifBlank { "Varios" }} · $count",
+                                        text = "${albumTrack.artist.ifBlank { stringResource(R.string.common_various) }} · $count",
                                         color = colors.textSecondary,
                                         fontFamily = sfProFont,
                                         fontSize = 11.5.sp,
@@ -573,7 +573,7 @@ fun EditorialHomeScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Intérpretes",
+                            text = stringResource(R.string.nav_artists),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 21.sp,
@@ -581,7 +581,7 @@ fun EditorialHomeScreen(
                             letterSpacing = (-0.4).sp
                         )
                         Text(
-                            text = "Explorar",
+                            text = stringResource(R.string.home_explore),
                             color = colors.accentText,
                             fontFamily = sfProFont,
                             fontSize = 13.5.sp,
@@ -654,7 +654,7 @@ fun EditorialHomeScreen(
         if (recentTracks.isNotEmpty()) {
             item(key = "home_recent_header") {
                 Text(
-                    text = "Recientes en tu colección",
+                    text = stringResource(R.string.home_recent_collection),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 21.sp,
@@ -716,7 +716,7 @@ fun EditorialHomeScreen(
                             Spacer(modifier = Modifier.height(2.dp))
                             val subtitleAlbum = if (track.album.isNotBlank() && track.album != "Álbum local") " · ${track.album}" else ""
                             Text(
-                                text = "${track.artist.ifBlank { "Artista desconocido" }}$subtitleAlbum",
+                                text = "${track.artist.ifBlank { stringResource(R.string.common_unknown_artist) }}$subtitleAlbum",
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.sp,
@@ -761,14 +761,14 @@ fun EditorialHomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Tu biblioteca está vacía",
+                        text = stringResource(R.string.home_empty_title),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Carga Baby Be Mine y Billie Jean en MP3 (Thriller, 1982) en tu carpeta Música para probar el tocadiscos, letras y DJ AutoMix, o elige otra carpeta.",
+                        text = stringResource(R.string.home_empty_sub),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp,
@@ -788,7 +788,7 @@ fun EditorialHomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Cargar Michael Jackson (Thriller)",
+                                text = stringResource(R.string.home_load_sample),
                                 color = colors.surface,
                                 fontFamily = sfProFont,
                                 fontSize = 13.5.sp,
@@ -808,7 +808,7 @@ fun EditorialHomeScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Elegir carpeta local",
+                                text = stringResource(R.string.home_choose_folder),
                                 color = colors.textPrimary,
                                 fontFamily = sfProFont,
                                 fontSize = 13.sp,
@@ -970,7 +970,7 @@ fun EditorialTurntableHero(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = track?.artist ?: "Abre el reproductor físico",
+                        text = track?.artist ?: stringResource(R.string.home_open_physical_player),
                         color = Color(0xFF53402A),
                         fontFamily = sfProFont,
                         fontSize = 12.5.sp,
@@ -1127,7 +1127,7 @@ fun EditorialTurntableHero(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Abrir escena 2.5D",
+                        text = stringResource(R.string.home_open_stage_25d),
                         color = Color(0xFF473623),
                         fontFamily = sfProFont,
                         fontSize = 12.sp,

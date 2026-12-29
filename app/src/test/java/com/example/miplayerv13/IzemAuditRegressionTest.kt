@@ -1868,6 +1868,45 @@ class IzemAuditRegressionTest {
         }
     }
 
+    @Test
+    fun all15Locales_haveIdenticalStringKeysAndValidXml() {
+        val candidates = listOf(File("src/main/res"), File("app/src/main/res"))
+        val resDir = candidates.firstOrNull { it.isDirectory }
+            ?: throw AssertionError("Could not locate main res directory from ${File(".").absolutePath}")
+
+        val localeFiles = resDir.listFiles()
+            ?.filter { it.isDirectory && (it.name == "values" || it.name.startsWith("values-")) }
+            ?.mapNotNull { dir -> File(dir, "strings.xml").takeIf { it.isFile }?.let { dir.name to it } }
+            ?.sortedBy { it.first }
+            .orEmpty()
+
+        assertEquals("Expected exactly 15 locale strings.xml files", 15, localeFiles.size)
+
+        val dbf = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        val parsed = localeFiles.associate { (locale, file) ->
+            val doc = dbf.newDocumentBuilder().parse(file)
+            val nodes = doc.getElementsByTagName("string")
+            val entries = linkedMapOf<String, String>()
+            for (i in 0 until nodes.length) {
+                val el = nodes.item(i) as org.w3c.dom.Element
+                val name = el.getAttribute("name")
+                val value = el.textContent.orEmpty()
+                assertTrue("Empty string value for '$name' in $locale", value.isNotEmpty())
+                entries[name] = value
+            }
+            locale to entries
+        }
+
+        val baseKeys = parsed.getValue("values").keys
+        assertTrue("Expected at least 350 keys in base strings.xml", baseKeys.size >= 350)
+        parsed.forEach { (locale, map) ->
+            val missing = baseKeys - map.keys
+            val extra = map.keys - baseKeys
+            assertTrue("$locale is missing keys: $missing", missing.isEmpty())
+            assertTrue("$locale has extra keys: $extra", extra.isEmpty())
+        }
+    }
+
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(
         uri = uri,
         title = title,

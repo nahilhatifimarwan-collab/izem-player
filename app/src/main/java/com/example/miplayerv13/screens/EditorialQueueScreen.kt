@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -109,7 +111,7 @@ fun EditorialQueueScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Cola",
+                        text = stringResource(R.string.nav_queue),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 30.sp,
@@ -140,7 +142,7 @@ fun EditorialQueueScreen(
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Limpiar manual",
+                            text = stringResource(R.string.queue_clear_manual),
                             color = Color(0xFF1A1713),
                             fontFamily = sfProFont,
                             fontSize = 12.sp,
@@ -245,7 +247,7 @@ fun EditorialQueueScreen(
                         } else {
                             Icon(
                                 imageVector = Icons.Rounded.OpenInFull,
-                                contentDescription = "Abrir reproductor",
+                                contentDescription = stringResource(R.string.queue_open_player),
                                 tint = Color(0xFF1A1510),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -264,7 +266,7 @@ fun EditorialQueueScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No hay más pistas en la cola. Usa \"Reproducir a continuación\" o \"Añadir a la cola\".",
+                        text = stringResource(R.string.queue_empty_hint),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp
@@ -282,9 +284,9 @@ fun EditorialQueueScreen(
                 ) {
                     Text(
                         text = if (clampedManualCount > 0) {
-                            "A continuación ($clampedManualCount) · Sesión"
+                            stringResource(R.string.queue_up_next_manual, clampedManualCount)
                         } else {
-                            "Siguiente en la sesión"
+                            stringResource(R.string.queue_up_next_session)
                         },
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
@@ -292,7 +294,7 @@ fun EditorialQueueScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Arrastra ≡ para reordenar",
+                        text = stringResource(R.string.queue_drag_hint),
                         color = colors.textMuted,
                         fontFamily = sfProFont,
                         fontSize = 11.5.sp
@@ -481,10 +483,12 @@ private fun InteractiveQueueTrackRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val unknownArtistLabel = stringResource(R.string.common_unknown_artist)
+                val upNextSuffix = stringResource(R.string.queue_up_next_session)
                 Text(
                     text = buildString {
-                        append(track.artist.ifBlank { "Artista desconocido" })
-                        if (isManual) append(" · A continuación")
+                        append(track.artist.ifBlank { unknownArtistLabel })
+                        if (isManual) append(" · ").append(upNextSuffix)
                     },
                     color = if (isManual) colors.accentText else colors.textSecondary,
                     fontFamily = sfProFont,
@@ -503,7 +507,7 @@ private fun InteractiveQueueTrackRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Quitar de la cola",
+                    contentDescription = stringResource(R.string.queue_remove_cd),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(17.dp)
                 )
@@ -516,7 +520,7 @@ private fun InteractiveQueueTrackRow(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.DragHandle,
-                    contentDescription = "Arrastrar para reordenar",
+                    contentDescription = stringResource(R.string.queue_drag_cd),
                     tint = if (isDragging) accentColor else colors.textSecondary,
                     modifier = Modifier.size(21.dp)
                 )

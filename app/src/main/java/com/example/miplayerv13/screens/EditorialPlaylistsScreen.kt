@@ -1,5 +1,6 @@
 package com.example.miplayerv13.screens
 
+import androidx.compose.ui.res.stringResource
 import com.example.miplayerv13.R
 import com.example.miplayerv13.utils.izemStr
 import android.net.Uri
@@ -224,7 +225,7 @@ fun EditorialPlaylistsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "Playlists",
+                        text = stringResource(R.string.nav_playlists),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 30.sp,
@@ -234,7 +235,7 @@ fun EditorialPlaylistsScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${playlistNames.size} compilaciones",
+                        text = stringResource(R.string.playlists_count_sub, playlistNames.size),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp,
@@ -259,12 +260,12 @@ fun EditorialPlaylistsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.FileOpen,
-                            contentDescription = "Importar playlist",
+                            contentDescription = stringResource(R.string.playlists_import_cd),
                             tint = colors.textPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Importar",
+                            text = stringResource(R.string.common_import),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 12.5.sp,
@@ -284,12 +285,12 @@ fun EditorialPlaylistsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Add,
-                            contentDescription = "Crear playlist",
+                            contentDescription = stringResource(R.string.playlists_create_cd),
                             tint = Color(0xFF1A1713),
                             modifier = Modifier.size(17.dp)
                         )
                         Text(
-                            text = "Nueva",
+                            text = stringResource(R.string.common_new),
                             color = Color(0xFF1A1713),
                             fontFamily = sfProFont,
                             fontSize = 13.sp,
@@ -318,7 +319,7 @@ fun EditorialPlaylistsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Crear por Mood",
+                            text = stringResource(R.string.playlists_create_by_mood),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 15.5.sp,
@@ -348,7 +349,7 @@ fun EditorialPlaylistsScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = "Configurar Groq API",
+                            contentDescription = stringResource(R.string.playlists_groq_cd),
                             tint = if (groqApiKey.isNotBlank()) colors.accentText else colors.textSecondary,
                             modifier = Modifier.size(14.dp)
                         )
@@ -391,11 +392,13 @@ fun EditorialPlaylistsScreen(
                     OutlinedTextField(
                         value = moodPromptText,
                         onValueChange = { moodPromptText = it },
-                        placeholder = { Text("Ej: lloviendo fuera, en la cama...", fontSize = 12.sp) },
+                        placeholder = { Text(stringResource(R.string.playlists_mood_hint), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
 
+                    val aiDraftReadyFmt = stringResource(R.string.ai_draft_ready)
+                    val aiDraftLocalReadyFmt = stringResource(R.string.ai_draft_local_ready)
                     Box(
                         modifier = Modifier
                             .clip(ContinuousSquircle(14.dp))
@@ -424,9 +427,9 @@ fun EditorialPlaylistsScreen(
                                         draftTags = draft.suggestedTags
                                         draftCoverUri = null
                                         playlistStatusMessage = when {
-                                            draft.poweredByGroq -> "Borrador listo vía ${draft.aiProviderLabel} (${draft.items.size} pistas). Edítalo a tu gusto antes de guardar."
+                                            draft.poweredByGroq -> String.format(aiDraftReadyFmt, draft.aiProviderLabel, draft.items.size)
                                             !draft.groqNote.isNullOrBlank() -> draft.groqNote
-                                            else -> "Borrador local inteligente listo (${draft.items.size} pistas)."
+                                            else -> String.format(aiDraftLocalReadyFmt, draft.items.size)
                                         }
                                     } catch (ce: kotlin.coroutines.cancellation.CancellationException) {
                                         throw ce
@@ -448,7 +451,7 @@ fun EditorialPlaylistsScreen(
                             )
                         } else {
                             Text(
-                                text = "Curar",
+                                text = stringResource(R.string.playlists_curate),
                                 color = colors.onAccent,
                                 fontFamily = sfProFont,
                                 fontSize = 13.sp,
@@ -474,7 +477,7 @@ fun EditorialPlaylistsScreen(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = if (showAiDirectorOptions) "Ocultar ajustes IA" else "Director IA · Arco, tamaño y década",
+                        text = if (showAiDirectorOptions) stringResource(R.string.playlists_ai_director_hide) else stringResource(R.string.playlists_ai_director_show),
                         color = colors.accentText,
                         fontFamily = sfProFont,
                         fontSize = 11.5.sp,
@@ -515,7 +518,7 @@ fun EditorialPlaylistsScreen(
                                         .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
                                     Text(
-                                        text = "$sz temas",
+                                        text = stringResource(R.string.playlists_songs_count, sz),
                                         color = if (picked) colors.surface else colors.textSecondary,
                                         fontFamily = sfProFont,
                                         fontSize = 11.sp,
@@ -533,7 +536,7 @@ fun EditorialPlaylistsScreen(
                                         .padding(horizontal = 10.dp, vertical = 5.dp)
                                 ) {
                                     Text(
-                                        text = "Solo Lossless",
+                                        text = stringResource(R.string.playlists_lossless_only),
                                         color = if (onlyLosslessAi) colors.accentText else colors.textSecondary,
                                         fontFamily = sfProFont,
                                         fontSize = 11.sp,
@@ -582,14 +585,14 @@ fun EditorialPlaylistsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Mesa de curación · ${draft.items.size} pistas",
+                                text = stringResource(R.string.playlists_curation_table, draft.items.size),
                                 color = colors.accentText,
                                 fontFamily = sfProFont,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )
                             Text(
-                                text = "Descartar",
+                                text = stringResource(R.string.common_discard),
                                 color = colors.textMuted,
                                 fontFamily = sfProFont,
                                 fontSize = 11.5.sp,
@@ -619,7 +622,7 @@ fun EditorialPlaylistsScreen(
                             OutlinedTextField(
                                 value = draftName,
                                 onValueChange = { draftName = it },
-                                label = { Text("Título de tu playlist", fontSize = 11.sp) },
+                                label = { Text(stringResource(R.string.playlists_field_title), fontSize = 11.sp) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -627,14 +630,14 @@ fun EditorialPlaylistsScreen(
                         OutlinedTextField(
                             value = draftDescription,
                             onValueChange = { draftDescription = it },
-                            label = { Text("Descripción personalizada", fontSize = 11.sp) },
+                            label = { Text(stringResource(R.string.playlists_field_desc), fontSize = 11.sp) },
                             maxLines = 2,
                             modifier = Modifier.fillMaxWidth()
                         )
                         OutlinedTextField(
                             value = draftTags,
                             onValueChange = { draftTags = it },
-                            label = { Text("Etiquetas (separadas por comas)", fontSize = 11.sp) },
+                            label = { Text(stringResource(R.string.playlists_field_tags), fontSize = 11.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -650,7 +653,7 @@ fun EditorialPlaylistsScreen(
                                 }
                                 Icon(
                                     Icons.Rounded.Close,
-                                    contentDescription = "Quitar del borrador",
+                                    contentDescription = stringResource(R.string.playlists_remove_draft_cd),
                                     tint = colors.textMuted,
                                     modifier = Modifier
                                         .size(22.dp)
@@ -662,7 +665,7 @@ fun EditorialPlaylistsScreen(
                             }
                         }
                         if (draft.items.size > 8) {
-                            Text("+${draft.items.size - 8} pistas más seleccionadas", color = colors.textMuted, fontFamily = sfProFont, fontSize = 11.sp)
+                            Text(stringResource(R.string.playlists_more_draft_tracks, draft.items.size - 8), color = colors.textMuted, fontFamily = sfProFont, fontSize = 11.sp)
                         }
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(
@@ -685,7 +688,7 @@ fun EditorialPlaylistsScreen(
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Guardar mi Playlist", color = Color(0xFF1A1713), fontFamily = sfProFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.playlists_save_my_playlist), color = Color(0xFF1A1713), fontFamily = sfProFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Box(
                                 modifier = Modifier
@@ -702,7 +705,7 @@ fun EditorialPlaylistsScreen(
                                     .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("Guardar y Sonar", color = colors.surface, fontFamily = sfProFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.playlists_save_and_play), color = colors.surface, fontFamily = sfProFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -736,14 +739,14 @@ fun EditorialPlaylistsScreen(
                         modifier = Modifier.size(48.dp)
                     )
                     Text(
-                        text = "Sin playlists creadas",
+                        text = stringResource(R.string.playlists_empty_list_title),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Pulsa «Nueva» para crear tu primera selección musical.",
+                        text = stringResource(R.string.playlists_empty_list_sub),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp
@@ -801,7 +804,7 @@ fun EditorialPlaylistsScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (isCurrent && isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                                        contentDescription = "Reproducir playlist",
+                                        contentDescription = stringResource(R.string.playlists_play_cd),
                                         tint = colors.surface,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -812,7 +815,7 @@ fun EditorialPlaylistsScreen(
 
                             if (pTracks.isEmpty()) {
                                 Text(
-                                    text = "Playlist vacía · Toca para explorar",
+                                    text = stringResource(R.string.playlists_empty_tap_explore),
                                     color = colors.textSecondary,
                                     fontFamily = sfProFont,
                                     fontSize = 12.sp
@@ -830,7 +833,7 @@ fun EditorialPlaylistsScreen(
                                 }
                                 if (pTracks.size > 3) {
                                     Text(
-                                        text = "+${pTracks.size - 3} canciones más",
+                                        text = stringResource(R.string.playlists_more_songs, pTracks.size - 3),
                                         color = colors.textMuted,
                                         fontFamily = sfProFont,
                                         fontSize = 11.sp
@@ -900,7 +903,7 @@ fun EditorialPlaylistsScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.PlayArrow,
-                                                contentDescription = "Reproducir",
+                                                contentDescription = stringResource(R.string.action_play),
                                                 tint = colors.surface,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -921,7 +924,7 @@ fun EditorialPlaylistsScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${pTracks.size} pistas",
+                                text = stringResource(R.string.common_tracks_short, pTracks.size),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 11.5.sp
@@ -940,12 +943,12 @@ fun EditorialPlaylistsScreen(
             containerColor = colors.surface,
             shape = ContinuousSquircle(22.dp),
             title = {
-                Text("API de Groq (Opcional)", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.playlists_groq_dialog_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Introduce tu API Key de Groq para que genere playlists por Mood usando llama-3.1-8b. Si la dejas vacía, Izem las crea 100% offline.",
+                        text = stringResource(R.string.playlists_groq_dialog_body),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 12.5.sp
@@ -964,12 +967,12 @@ fun EditorialPlaylistsScreen(
                     onSaveGroqApiKey(draftGroqKey)
                     showGroqDialog = false
                 }) {
-                    Text("Guardar", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_save), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showGroqDialog = false }) {
-                    Text("Cancelar", color = colors.textSecondary)
+                    Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -1005,7 +1008,7 @@ private fun MosaicCoverGrid(
     if (!customCover.isNullOrBlank()) {
         AsyncImage(
             model = customCover,
-            contentDescription = "Portada personalizada",
+            contentDescription = stringResource(R.string.playlists_custom_cover_cd),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
@@ -1131,7 +1134,7 @@ internal fun EditorialPlaylistDetailView(
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Playlists", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.nav_playlists), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
 
                 if (!isProtected) {
@@ -1146,7 +1149,7 @@ internal fun EditorialPlaylistDetailView(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Eliminar playlist",
+                            contentDescription = stringResource(R.string.playlists_delete_cd),
                             tint = Color(0xFFE11D48),
                             modifier = Modifier.size(18.dp)
                         )
@@ -1195,7 +1198,7 @@ internal fun EditorialPlaylistDetailView(
                                 .clickable { onSetCustomCover(null) }
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
-                            Text("Usar collage", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
+                            Text(stringResource(R.string.playlists_use_collage), color = colors.textSecondary, fontFamily = sfProFont, fontSize = 11.5.sp)
                         }
                     }
                 }
@@ -1263,7 +1266,7 @@ internal fun EditorialPlaylistDetailView(
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(Icons.Rounded.Edit, null, tint = colors.textPrimary, modifier = Modifier.size(14.dp))
-                        Text("Editar ficha", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.playlists_edit_details), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                     }
                     if (allCatalogTracks.isNotEmpty()) {
                         Row(
@@ -1281,7 +1284,7 @@ internal fun EditorialPlaylistDetailView(
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Icon(Icons.Rounded.Add, null, tint = colors.accentText, modifier = Modifier.size(14.dp))
-                            Text("Añadir canciones", color = colors.accentText, fontFamily = sfProFont, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.playlists_add_songs), color = colors.accentText, fontFamily = sfProFont, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1304,7 +1307,7 @@ internal fun EditorialPlaylistDetailView(
                         ) {
                             Icon(Icons.Rounded.PlayArrow, null, tint = colors.surface, modifier = Modifier.size(19.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Reproducir", color = colors.surface, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.action_play), color = colors.surface, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Row(
@@ -1322,7 +1325,7 @@ internal fun EditorialPlaylistDetailView(
                         ) {
                             Icon(Icons.Rounded.Shuffle, null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Aleatorio", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_shuffle), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1345,14 +1348,14 @@ internal fun EditorialPlaylistDetailView(
                         modifier = Modifier.size(44.dp)
                     )
                     Text(
-                        text = "Playlist vacía",
+                        text = stringResource(R.string.playlists_empty_detail_title),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Usa el menú de cualquier canción para añadir temas aquí.",
+                        text = stringResource(R.string.playlists_empty_detail_sub),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp
@@ -1421,7 +1424,7 @@ internal fun EditorialPlaylistDetailView(
                     if (tracks.size > 1) {
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowUp,
-                            contentDescription = "Subir en playlist",
+                            contentDescription = stringResource(R.string.playlists_move_up_cd),
                             tint = if (idx > 0) colors.textSecondary else colors.divider,
                             modifier = Modifier
                                 .size(26.dp)
@@ -1430,7 +1433,7 @@ internal fun EditorialPlaylistDetailView(
                         )
                         Icon(
                             imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = "Bajar en playlist",
+                            contentDescription = stringResource(R.string.playlists_move_down_cd),
                             tint = if (idx < tracks.lastIndex) colors.textSecondary else colors.divider,
                             modifier = Modifier
                                 .size(26.dp)
@@ -1441,7 +1444,7 @@ internal fun EditorialPlaylistDetailView(
 
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Añadir a cola",
+                        contentDescription = stringResource(R.string.common_add_to_queue),
                         tint = colors.textSecondary,
                         modifier = Modifier
                             .size(30.dp)
@@ -1451,7 +1454,7 @@ internal fun EditorialPlaylistDetailView(
 
                     Icon(
                         imageVector = Icons.Rounded.RemoveCircleOutline,
-                        contentDescription = "Quitar de playlist",
+                        contentDescription = stringResource(R.string.playlists_remove_cd),
                         tint = colors.textMuted,
                         modifier = Modifier
                             .size(30.dp)
@@ -1473,7 +1476,7 @@ internal fun EditorialPlaylistDetailView(
             containerColor = colors.surface,
             shape = ContinuousSquircle(22.dp),
             title = {
-                Text("Editar playlist", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.playlists_edit_dialog_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1481,7 +1484,7 @@ internal fun EditorialPlaylistDetailView(
                         OutlinedTextField(
                             value = editName,
                             onValueChange = { editName = it },
-                            label = { Text("Nombre", fontSize = 12.sp) },
+                            label = { Text(stringResource(R.string.playlists_field_name), fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -1489,14 +1492,14 @@ internal fun EditorialPlaylistDetailView(
                     OutlinedTextField(
                         value = editDesc,
                         onValueChange = { editDesc = it.take(240) },
-                        label = { Text("Descripción personalizada", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.playlists_field_desc), fontSize = 12.sp) },
                         maxLines = 3,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = editTags,
                         onValueChange = { editTags = it.take(120) },
-                        label = { Text("Etiquetas (ej: Noche, Hi-Fi, Vinilo)", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.playlists_field_tags_example), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1507,12 +1510,12 @@ internal fun EditorialPlaylistDetailView(
                     onUpdateDetails(editName, editDesc, editTags, null)
                     showEditDetailsDialog = false
                 }) {
-                    Text("Guardar", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_save), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showEditDetailsDialog = false }) {
-                    Text("Cancelar", color = colors.textSecondary)
+                    Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -1530,13 +1533,13 @@ internal fun EditorialPlaylistDetailView(
             onDismissRequest = { showAddTracksDialog = false },
             containerColor = colors.surface,
             shape = ContinuousSquircle(22.dp),
-            title = { Text("Añadir canciones", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.playlists_add_songs), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = addSearchQuery,
                         onValueChange = { addSearchQuery = it },
-                        placeholder = { Text("Buscar por título o artista...", fontSize = 12.sp) },
+                        placeholder = { Text(stringResource(R.string.playlists_search_hint), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1576,12 +1579,12 @@ internal fun EditorialPlaylistDetailView(
                     if (chosen.isNotEmpty()) onAddTracksBatch(chosen)
                     showAddTracksDialog = false
                 }) {
-                    Text("Añadir (${selectedToAdd.size})", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.playlists_add_count, selectedToAdd.size), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddTracksDialog = false }) {
-                    Text("Cancelar", color = colors.textSecondary)
+                    Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                 }
             }
         )

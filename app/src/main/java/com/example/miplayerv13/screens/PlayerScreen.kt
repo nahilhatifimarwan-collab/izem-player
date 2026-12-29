@@ -1,5 +1,6 @@
 ﻿package com.example.miplayerv13.screens
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -907,7 +908,7 @@ fun PlayerScreen(
                             ) {
                                 Icon(
                                     imageVector = if (viewModel.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = "Reproducir / Pausar",
+                                    contentDescription = stringResource(R.string.common_play_pause),
                                     tint = colors.textPrimary,
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -925,7 +926,7 @@ fun PlayerScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.SkipNext,
-                                    contentDescription = "Siguiente",
+                                    contentDescription = stringResource(R.string.action_next),
                                     tint = colors.textPrimary,
                                     modifier = Modifier.size(21.dp)
                                 )
@@ -1195,7 +1196,7 @@ fun PlayerScreen(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = "Minimizar reproductor",
+                                        contentDescription = stringResource(R.string.player_minimize),
                                         tint = if (isFullBleedTurntable) Color(0xFFFFF6EA) else colors.textPrimary,
                                         modifier = Modifier.size(22.dp)
                                     )
@@ -1277,7 +1278,7 @@ fun PlayerScreen(
                                                 } else {
                                                     Icons.Rounded.Splitscreen
                                                 },
-                                                contentDescription = "Cambiar vista Clamshell / Dúo",
+                                                contentDescription = stringResource(R.string.player_switch_clamshell_cd),
                                                 tint = if (manualTurntableOrientation == TurntableLayoutMode.HORIZONTAL) {
                                                     Color(0xFF1A1713)
                                                 } else {
@@ -1312,7 +1313,7 @@ fun PlayerScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Lightbulb,
-                                            contentDescription = "Luz, lluvia y vinilo",
+                                            contentDescription = stringResource(R.string.player_warm_atmosphere),
                                             tint = if (isCozyAnyActive) Color(0xFFF5C37F) else if (isFullBleedTurntable) Color(0xFFFFF6EA) else colors.textPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -1329,7 +1330,7 @@ fun PlayerScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.MoreHoriz,
-                                            contentDescription = "Herramientas rápidas",
+                                            contentDescription = stringResource(R.string.player_quick_tools),
                                             tint = if (showQuickToolsPanel) colors.accentText else if (isFullBleedTurntable) Color(0xFFFFF6EA) else colors.textPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -1346,7 +1347,7 @@ fun PlayerScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Tune,
-                                            contentDescription = "Ajustes de sonido",
+                                            contentDescription = stringResource(R.string.player_sound_settings),
                                             tint = if (isFullBleedTurntable) Color(0xFFFFF6EA) else colors.textPrimary,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -1450,7 +1451,7 @@ fun PlayerScreen(
                                         val lpText = if (djMixState.outgoingLowPassHz >= 18_500f) "Full" else "${djMixState.outgoingLowPassHz.toInt()} Hz"
                                         val hpText = if (djMixState.incomingHighPassHz <= 26f) "Full" else "${djMixState.incomingHighPassHz.toInt()} Hz"
                                         Text(
-                                            text = "Saliente LPF: $lpText  ·  Entrante HPF: $hpText",
+                                            text = stringResource(R.string.player_dj_lpf_hpf, lpText, hpText),
                                             color = colors.textSecondary,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 9.5.sp
@@ -1729,7 +1730,7 @@ fun PlayerScreen(
                                             .padding(end = 12.dp)
                                     ) {
                                         Text(
-                                            text = viewModel.trackTitle.ifEmpty { "Sin reproducción" },
+                                            text = viewModel.trackTitle.ifEmpty { stringResource(R.string.player_no_playback) },
                                             color = colors.textPrimary,
                                             fontFamily = sfProFont,
                                             fontSize = 23.sp,
@@ -1740,7 +1741,7 @@ fun PlayerScreen(
                                         Spacer(modifier = Modifier.height(3.dp))
                                         val yearSuffix = if (currentTrackYear.isNotBlank() && currentTrackYear != "Sin año" && currentTrackYear != "----") " · $currentTrackYear" else ""
                                         Text(
-                                            text = "${viewModel.trackArtist.ifEmpty { "Artista desconocido" }}$yearSuffix",
+                                            text = "${viewModel.trackArtist.ifEmpty { stringResource(R.string.common_unknown_artist) }}$yearSuffix",
                                             color = colors.textSecondary,
                                             fontFamily = sfProFont,
                                             fontSize = 15.sp,
@@ -1762,7 +1763,7 @@ fun PlayerScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Lyrics,
-                                                contentDescription = "Letras",
+                                                contentDescription = stringResource(R.string.player_utility_lyrics),
                                                 tint = if (showCornerLyricsOverlay) colors.accentText else colors.textPrimary,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -1781,7 +1782,7 @@ fun PlayerScreen(
                                         ) {
                                             Icon(
                                                 imageVector = if (isFavoriteLocal) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                                contentDescription = "Favorito",
+                                                contentDescription = stringResource(R.string.action_favorite),
                                                 tint = if (isFavoriteLocal) Color(0xFFE11D48) else colors.textPrimary,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -1927,7 +1928,7 @@ fun PlayerScreen(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Shuffle,
-                                                contentDescription = "Aleatorio inteligente",
+                                                contentDescription = stringResource(R.string.player_smart_shuffle),
                                                 tint = if (smartShuffleEnabled) Color(0xFF1A1713) else colors.textSecondary,
                                                 modifier = Modifier.size(20.dp)
                                             )
@@ -2233,7 +2234,7 @@ fun PlayerScreen(
                                     ) {
                                         Icon(Icons.Rounded.Headphones, null, tint = colors.accentText, modifier = Modifier.size(16.dp))
                                         Text(
-                                            text = "Perfil: ${viewModel.activeSoundProfileName()}",
+                                            text = stringResource(R.string.player_profile_label, viewModel.activeSoundProfileName()),
                                             color = colors.textPrimary,
                                             fontFamily = sfProFont,
                                             fontSize = 12.5.sp,
@@ -2241,7 +2242,7 @@ fun PlayerScreen(
                                         )
                                     }
                                     Text(
-                                        text = "${viewModel.activeOutputRoute.shortBadge} · Configurar",
+                                        text = stringResource(R.string.player_route_configure, viewModel.activeOutputRoute.shortBadge),
                                         color = colors.accentText,
                                         fontFamily = sfProFont,
                                         fontSize = 11.sp,
@@ -2469,7 +2470,7 @@ fun PlayerScreen(
                     shape = ContinuousSquircle(22.dp),
                     title = {
                         Text(
-                            text = "Nueva Playlist en Izem",
+                            text = stringResource(R.string.player_new_playlist_title),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontWeight = FontWeight.Bold
@@ -2479,7 +2480,7 @@ fun PlayerScreen(
                         OutlinedTextField(
                             value = newPlaylistTitle,
                             onValueChange = { newPlaylistTitle = it },
-                            placeholder = { Text("Nombre de la lista...", color = colors.textMuted) },
+                            placeholder = { Text(stringResource(R.string.player_new_playlist_hint), color = colors.textMuted) },
                             singleLine = true,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = colors.textPrimary,
@@ -2498,12 +2499,12 @@ fun PlayerScreen(
                                 }
                             }
                         ) {
-                            Text("Crear", color = colors.accentText, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.common_create), color = colors.accentText, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { showNewPlaylistDialog = false }) {
-                            Text("Cancelar", color = colors.textSecondary)
+                            Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                         }
                     }
                 )

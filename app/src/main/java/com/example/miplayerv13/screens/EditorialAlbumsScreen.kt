@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -156,7 +158,7 @@ fun EditorialAlbumsScreen(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text(
-                        text = "Álbumes",
+                        text = stringResource(R.string.nav_albums),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 30.sp,
@@ -164,7 +166,7 @@ fun EditorialAlbumsScreen(
                         letterSpacing = (-0.8).sp
                     )
                     Text(
-                        text = "${albumList.size} ediciones",
+                        text = stringResource(R.string.albums_editions_count, albumList.size),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp,
@@ -427,7 +429,7 @@ fun EditorialAlbumsScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
-                                    contentDescription = "Reproducir álbum",
+                                    contentDescription = stringResource(R.string.albums_play_album),
                                     tint = colors.textPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -525,7 +527,7 @@ private fun GatefoldFeaturedBanner(
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (album.year.isNotBlank()) "Edición · ${album.year}" else "Edición destacada",
+                    text = if (album.year.isNotBlank()) stringResource(R.string.albums_edition_year, album.year) else stringResource(R.string.albums_edition_featured),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 11.5.sp,
@@ -542,7 +544,7 @@ private fun GatefoldFeaturedBanner(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${album.artist} · ${album.tracks.size} pistas",
+                    text = stringResource(R.string.albums_artist_tracks, album.artist, album.tracks.size),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 12.5.sp,
@@ -563,7 +565,7 @@ private fun GatefoldFeaturedBanner(
                     ) {
                         Icon(
                             imageVector = if (isCurrentlyPlaying && isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                            contentDescription = "Reproducir álbum",
+                            contentDescription = stringResource(R.string.albums_play_album),
                             tint = if (isCurrentlyPlaying) colors.onAccent else colors.surface,
                             modifier = Modifier.size(16.dp)
                         )
@@ -729,7 +731,7 @@ private fun MagazineHeroBanner(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${album.artist} · ${album.tracks.size} pistas",
+                    text = stringResource(R.string.albums_artist_tracks, album.artist, album.tracks.size),
                     color = Color.White.copy(alpha = 0.78f),
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -747,7 +749,7 @@ private fun MagazineHeroBanner(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = "Reproducir",
+                    contentDescription = stringResource(R.string.action_play),
                     tint = Color(0xFF1A1713),
                     modifier = Modifier.size(22.dp)
                 )
@@ -803,13 +805,13 @@ internal fun EditorialAlbumDetailView(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Volver a Álbumes",
+                    contentDescription = stringResource(R.string.albums_back_to_albums),
                     tint = colors.textPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Álbumes",
+                    text = stringResource(R.string.nav_albums),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -914,13 +916,13 @@ internal fun EditorialAlbumDetailView(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = "Reproducir",
+                            contentDescription = stringResource(R.string.action_play),
                             tint = colors.surface,
                             modifier = Modifier.size(19.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Reproducir",
+                            text = stringResource(R.string.action_play),
                             color = colors.surface,
                             fontFamily = sfProFont,
                             fontSize = 14.sp,
@@ -943,13 +945,13 @@ internal fun EditorialAlbumDetailView(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Shuffle,
-                            contentDescription = "Aleatorio",
+                            contentDescription = stringResource(R.string.action_shuffle),
                             tint = colors.textPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Aleatorio",
+                            text = stringResource(R.string.action_shuffle),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 14.sp,
@@ -965,7 +967,7 @@ internal fun EditorialAlbumDetailView(
             if (hasMultipleDiscs) {
                 item(key = "disc_hdr_$discNum") {
                     Text(
-                        text = "Disco $discNum",
+                        text = stringResource(R.string.albums_disc_number, discNum),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp,
@@ -1054,7 +1056,7 @@ internal fun EditorialAlbumDetailView(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.MoreVert,
-                                contentDescription = "Añadir a cola",
+                                contentDescription = stringResource(R.string.common_add_to_queue),
                                 tint = colors.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )

@@ -1,5 +1,6 @@
 package com.example.miplayerv13.components
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -1446,7 +1447,7 @@ fun AnalogRoomPortraitPlayer(
                         ) {
                             Icon(
                                 imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                contentDescription = "Favorito",
+                                contentDescription = stringResource(R.string.action_favorite),
                                 tint = if (isFavorite) Color(0xFFFF4D6D) else Color(0xFFFFF2DF),
                                 modifier = Modifier.size(20.dp)
                             )
@@ -1547,7 +1548,7 @@ fun AnalogRoomPortraitPlayer(
                     ) { tint ->
                         Icon(
                             imageVector = if (isRepeatOne) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                            contentDescription = "Repetir",
+                            contentDescription = stringResource(R.string.action_repeat),
                             tint = tint,
                             modifier = Modifier.size(19.dp)
                         )
@@ -1766,7 +1767,7 @@ fun AnalogRoomLandscapePlayer(
                         )
                         Sidebar3dIconItem(
                             icon = Icons.Rounded.LibraryMusic,
-                            label = "Música",
+                            label = stringResource(R.string.turntable_music_label),
                             ink = Color(0xFFFFF6EA),
                             onClick = { onNavigateSection(NavSection.TRACKS) }
                         )
@@ -1793,7 +1794,7 @@ fun AnalogRoomLandscapePlayer(
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = trackTitle.ifBlank { "Sin reproducción" },
+                            text = trackTitle.ifBlank { stringResource(R.string.player_no_playback) },
                             color = Color(0xFFFFF6EA),
                             fontFamily = sfProFont,
                             fontSize = 20.sp,
@@ -1849,7 +1850,7 @@ fun AnalogRoomLandscapePlayer(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Siguiente",
+                                    text = stringResource(R.string.action_next),
                                     color = warmAccent,
                                     fontFamily = sfProFont,
                                     fontSize = 10.5.sp,
@@ -1935,7 +1936,7 @@ fun AnalogRoomLandscapePlayer(
                             }) {
                                 Icon(
                                     imageVector = if (isRepeatOne) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                    contentDescription = "Repetir",
+                                    contentDescription = stringResource(R.string.action_repeat),
                                     tint = it,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -1946,7 +1947,7 @@ fun AnalogRoomLandscapePlayer(
                             }) {
                                 Icon(
                                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                    contentDescription = "Favorito",
+                                    contentDescription = stringResource(R.string.action_favorite),
                                     tint = it,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -2045,7 +2046,7 @@ fun AnalogRoomLandscapePlayer(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = "Minimizar reproductor",
+                                    contentDescription = stringResource(R.string.player_minimize),
                                     tint = Color(0xFFFFF6EA),
                                     modifier = Modifier.size(20.dp)
                                 )

@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -171,7 +173,7 @@ fun EditorialYearsScreen(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "Años",
+                    text = stringResource(R.string.nav_years),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 30.sp,
@@ -179,7 +181,7 @@ fun EditorialYearsScreen(
                     letterSpacing = (-0.8).sp
                 )
                 Text(
-                    text = if (yearEntries.isNotEmpty()) "${yearEntries.size} añadas verificadas" else "Archivo cronológico",
+                    text = if (yearEntries.isNotEmpty()) stringResource(R.string.years_verified_count, yearEntries.size) else stringResource(R.string.years_chrono_archive),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -207,14 +209,14 @@ fun EditorialYearsScreen(
                         modifier = Modifier.size(36.dp)
                     )
                     Text(
-                        text = "Sin etiquetas de año verificadas",
+                        text = stringResource(R.string.years_no_tags_title),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Ninguna pista contiene un año de grabación válido en sus metadatos.",
+                        text = stringResource(R.string.years_no_tags_sub),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp
@@ -269,7 +271,7 @@ fun EditorialYearsScreen(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Text(
-                            text = decade,
+                            text = if (decade == "Clásicos") stringResource(R.string.years_classics) else decade,
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 36.sp,
@@ -277,7 +279,7 @@ fun EditorialYearsScreen(
                             letterSpacing = (-1.2).sp
                         )
                         Text(
-                            text = "$decadeTotal pistas",
+                            text = stringResource(R.string.common_tracks_short, decadeTotal),
                             color = colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 12.sp,
@@ -339,14 +341,14 @@ fun EditorialYearsScreen(
                         }
                         Column {
                             Text(
-                                text = "Archivo sin fecha en etiqueta",
+                                text = stringResource(R.string.years_undated_title),
                                 color = colors.textPrimary,
                                 fontFamily = sfProFont,
                                 fontSize = 14.5.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "${undatedTracks.size} pistas sin año verificado",
+                                text = stringResource(R.string.years_undated_count, undatedTracks.size),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.sp
@@ -355,7 +357,7 @@ fun EditorialYearsScreen(
                     }
                     Icon(
                         imageVector = Icons.Rounded.ChevronRight,
-                        contentDescription = "Ver sin fecha",
+                        contentDescription = stringResource(R.string.years_view_undated),
                         tint = colors.textSecondary
                     )
                 }
@@ -427,7 +429,7 @@ private fun YearPressingLinerCard(
 
         Column {
             Text(
-                text = vintage.year,
+                text = if (vintage.year == "Sin año") stringResource(R.string.years_no_year) else vintage.year,
                 color = colors.textPrimary,
                 fontFamily = sfProFont,
                 fontSize = 19.sp,
@@ -435,7 +437,7 @@ private fun YearPressingLinerCard(
                 letterSpacing = (-0.5).sp
             )
             Text(
-                text = "${vintage.trackCount} pistas",
+                text = stringResource(R.string.common_tracks_short, vintage.trackCount),
                 color = colors.textSecondary,
                 fontFamily = sfProFont,
                 fontSize = 11.5.sp
@@ -479,13 +481,13 @@ internal fun EditorialYearDetailView(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Volver a Años",
+                    contentDescription = stringResource(R.string.years_back_to_years),
                     tint = colors.textPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Años",
+                    text = stringResource(R.string.nav_years),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -501,7 +503,7 @@ internal fun EditorialYearDetailView(
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 Text(
-                    text = year,
+                    text = if (year == "Sin año") stringResource(R.string.years_no_year) else year,
                     color = colors.oakGrain,
                     fontFamily = sfProFont,
                     fontSize = if (year.length <= 4) 60.sp else 36.sp,
@@ -509,7 +511,7 @@ internal fun EditorialYearDetailView(
                     letterSpacing = (-2.0).sp
                 )
                 Text(
-                    text = "${tracks.size} grabaciones en esta edición",
+                    text = stringResource(R.string.years_recordings_count, tracks.size),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 14.sp,
@@ -551,7 +553,7 @@ internal fun EditorialYearDetailView(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Reproducir añada",
+                        text = stringResource(R.string.years_play_year),
                         color = colors.surface,
                         fontFamily = sfProFont,
                         fontSize = 13.5.sp,
@@ -604,7 +606,7 @@ internal fun EditorialYearDetailView(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${track.artist.ifBlank { "Artista desconocido" }} · ${track.album}",
+                            text = "${track.artist.ifBlank { stringResource(R.string.common_unknown_artist) }} · ${track.album}",
                             color = colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 12.sp,
@@ -620,7 +622,7 @@ internal fun EditorialYearDetailView(
 
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "Añadir a cola",
+                        contentDescription = stringResource(R.string.common_add_to_queue),
                         tint = colors.textSecondary,
                         modifier = Modifier
                             .size(30.dp)

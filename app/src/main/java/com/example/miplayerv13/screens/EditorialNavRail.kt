@@ -1,5 +1,6 @@
 package com.example.miplayerv13.screens
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -232,6 +233,11 @@ fun EditorialNavRail(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 1. Crest Toggle Row (Logo / Expand / Collapse)
+        val toggleNavMenuCd = if (isExpanded) {
+            stringResource(R.string.nav_collapse_menu_cd)
+        } else {
+            stringResource(R.string.nav_expand_menu_cd)
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -246,7 +252,7 @@ fun EditorialNavRail(
                     onToggleExpanded()
                 }
                 .semantics {
-                    contentDescription = if (isExpanded) "Contraer menú de navegación" else "Expandir menú de navegación"
+                    contentDescription = toggleNavMenuCd
                 }
                 .padding(horizontal = if (isExpanded) 8.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -285,7 +291,7 @@ fun EditorialNavRail(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ChevronLeft,
-                        contentDescription = "Contraer menú",
+                        contentDescription = stringResource(R.string.nav_collapse_short_cd),
                         tint = colors.textPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -526,7 +532,7 @@ fun EditorialNavRail(
                 ) {
                     Icon(
                         imageVector = if (colors.isDark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                        contentDescription = "Cambiar tema",
+                        contentDescription = stringResource(R.string.common_toggle_theme),
                         tint = colors.accentText,
                         modifier = Modifier.size(18.dp)
                     )
@@ -721,7 +727,7 @@ fun IzemSecondaryDrawerSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Explorar y Herramientas",
+                text = stringResource(R.string.nav_explore_tools),
                 color = colors.textPrimary,
                 fontFamily = sfProFont,
                 fontSize = 20.sp,

@@ -1,5 +1,6 @@
 package com.example.miplayerv13.screens
 
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -190,6 +191,10 @@ fun EditorialSettingsScreen(
     var backupStatusMsg by remember { mutableStateOf<String?>(null) }
     var pendingImportSummary by remember { mutableStateOf<ParsedBackupSummary?>(null) }
     var selectedImportStrategy by remember { mutableStateOf(BackupImportStrategy.MERGE_SAFE) }
+    val backupWriteErrMsg = stringResource(R.string.settings_backup_write_error)
+    val backupImportRejFmt = stringResource(R.string.settings_backup_import_rejected)
+    val backupRestoreOkMsg = stringResource(R.string.settings_backup_restore_ok)
+    val backupRestoreErrMsg = stringResource(R.string.settings_backup_restore_err)
 
     LaunchedEffect(subScreen, backupSelection, allTracks.size) {
         if (subScreen == SettingsSubScreen.BACKUP) {
@@ -206,7 +211,7 @@ fun EditorialSettingsScreen(
                 backupStatusMsg = if (ok) {
                     "Copia de seguridad guardada correctamente (solo metadatos y ajustes)."
                 } else {
-                    "No se pudo escribir el archivo de respaldo en esa ubicación."
+                    backupWriteErrMsg
                 }
             }
         }
@@ -234,7 +239,7 @@ fun EditorialSettingsScreen(
             scope.launch {
                 when (val result = onValidateBackup(uri)) {
                     is BackupValidationResult.Invalid -> {
-                        backupStatusMsg = "Importación rechazada: ${result.errorMessage}"
+                        backupStatusMsg = String.format(backupImportRejFmt, result.errorMessage)
                     }
                     is BackupValidationResult.Valid -> {
                         pendingImportSummary = result.summary
@@ -314,10 +319,10 @@ fun EditorialSettingsScreen(
                             }
                             .padding(horizontal = 12.dp, vertical = 7.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Volver", tint = colors.textPrimary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.nav_back), tint = colors.textPrimary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (subScreen == SettingsSubScreen.OMITTED) "Biblioteca" else "Ajustes",
+                            text = if (subScreen == SettingsSubScreen.OMITTED) stringResource(R.string.action_back_to_library) else stringResource(R.string.action_back_to_settings),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 13.sp,
@@ -401,7 +406,7 @@ fun EditorialSettingsScreen(
                                     if (userProfile.avatarPath.isNotBlank()) {
                                         AsyncImage(
                                             model = userProfile.avatarPath,
-                                            contentDescription = "Avatar de perfil",
+                                            contentDescription = stringResource(R.string.settings_avatar_cd),
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier.fillMaxSize()
                                         )
@@ -674,7 +679,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Lock,
                             iconBg = Color(0xFF475569),
                             title = "Lock screen player (Overlay)",
-                            subtitle = "Display controls over lock screen using 'Display over other apps'",
+                            subtitle = stringResource(R.string.settings_lock_overlay_sub),
                             checked = settings.lockScreenOverlayEnabled,
                             onCheckedChange = { wantEnable ->
                                 if (wantEnable) {
@@ -835,7 +840,7 @@ fun EditorialSettingsScreen(
                             iconBg = colors.oakLight,
                             iconTint = Color(0xFF1A1713),
                             title = izemStr(R.string.settings_audio_profiles),
-                            subtitle = if (activeAudioProfileLabel.isNotBlank()) "Activo: $activeAudioProfileLabel" else "Ajuste automático por dispositivo",
+                            subtitle = if (activeAudioProfileLabel.isNotBlank()) stringResource(R.string.settings_audio_profile_active, activeAudioProfileLabel) else stringResource(R.string.settings_audio_profiles_sub),
                             onClick = onOpenAudioProfiles,
                             sfProFont = sfProFont
                         )
@@ -946,7 +951,7 @@ fun EditorialSettingsScreen(
                                 icon = Icons.Rounded.LibraryMusic,
                                 iconTint = Color(0xFFF7F4EE),
                                 iconBg = Color(0xFF2B6CB0),
-                                title = "Biblioteca, omitidos y caché",
+                                title = stringResource(R.string.settings_adv_library_omitted),
                                 valueSummary = "${omittedTracks.size} omitidos",
                                 sfProFont = sfProFont,
                                 onClick = { subScreen = SettingsSubScreen.LIBRARY }
@@ -992,7 +997,7 @@ fun EditorialSettingsScreen(
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                text = "Alterna entre Marfil Cálido con Roble Claro, Estudio Oscuro o el tema del sistema.",
+                                text = stringResource(R.string.settings_theme_hint),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.5.sp
@@ -1024,7 +1029,7 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "app_accent") {
-                    SettingsSectionTitle("Acento cromático ambiental", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_accent_section), sfProFont)
                     SettingsGroupBox {
                         LazyRow(
                             contentPadding = PaddingValues(14.dp),
@@ -1122,7 +1127,7 @@ fun EditorialSettingsScreen(
                     SettingsSectionTitle("Materiales Liquid Glass", sfProFont)
                     SettingsGroupBox {
                         SettingsSliderRow(
-                            title = "Densidad óptica de cristal",
+                            title = stringResource(R.string.settings_glass_density),
                             valueText = String.format("%.1fx", settings.glassOpacityMultiplier),
                             value = settings.glassOpacityMultiplier,
                             range = 0.6f..1.5f,
@@ -1149,8 +1154,8 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Album,
                             iconBg = Color(0xFFD9872E),
-                            title = "Calidez Analógica (BassBoost)",
-                            subtitle = "Activa realce armónico grave en la sesión ExoPlayer activa",
+                            title = stringResource(R.string.settings_bassboost_title),
+                            subtitle = stringResource(R.string.settings_bassboost_sub),
                             checked = settings.vinylAnalogWarmth,
                             onCheckedChange = {
                                 settings.updateVinylWarmth(it)
@@ -1162,8 +1167,8 @@ fun EditorialSettingsScreen(
                         SettingsSwitchRow(
                             icon = Icons.AutoMirrored.Rounded.VolumeUp,
                             iconBg = Color(0xFF2F855A),
-                            title = "Nivelación ReplayGain",
-                            subtitle = "Aplica LoudnessEnhancer sobre la sesión real de audio",
+                            title = stringResource(R.string.settings_replaygain_title),
+                            subtitle = stringResource(R.string.settings_replaygain_sub),
                             checked = settings.replayGainNormalized,
                             onCheckedChange = {
                                 settings.updateReplayGain(it)
@@ -1173,7 +1178,7 @@ fun EditorialSettingsScreen(
                         )
                         SettingsInsetDivider()
                         SettingsSliderRow(
-                            title = "Transición suave (Crossfade)",
+                            title = stringResource(R.string.settings_crossfade_title),
                             valueText = if (settings.crossfadeSeconds > 0) "${settings.crossfadeSeconds} s" else "Desactivado",
                             value = settings.crossfadeSeconds.toFloat(),
                             range = 0f..10f,
@@ -1191,9 +1196,9 @@ fun EditorialSettingsScreen(
                             iconBg = Color(0xFFC27227),
                             title = "AutoMix inteligente",
                             subtitle = if (djStyle != DjTransitionStyle.OFF) {
-                                "Activado · mezcla automática suave entre canciones (${settings.crossfadeSeconds.coerceAtLeast(6)}s)"
+                                stringResource(R.string.settings_crossfade_on, settings.crossfadeSeconds.coerceAtLeast(6))
                             } else {
-                                "Desactivado · reproducción estándar pista a pista"
+                                stringResource(R.string.settings_crossfade_off)
                             },
                             checked = djStyle != DjTransitionStyle.OFF,
                             onCheckedChange = { enable ->
@@ -1214,7 +1219,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Equalizer,
                             iconBg = Color(0xFF475569),
                             title = "Visualizador FFT Hardware (experimental)",
-                            subtitle = "Desactivado por defecto. Muestra barras reales si el dispositivo autoriza captura FFT; nunca inventa ondas",
+                            subtitle = stringResource(R.string.settings_visualizer_sub),
                             checked = settings.fftVisualizerEnabled,
                             onCheckedChange = { settings.updateFftVisualizerEnabled(it) },
                             sfProFont = sfProFont
@@ -1249,8 +1254,8 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.FolderOpen,
                             iconBg = colors.oakLight,
                             iconTint = Color(0xFF1A1713),
-                            title = "Ruta principal de música",
-                            subtitle = selectedMusicRootPath.ifBlank { "Music/Izem (automático)" },
+                            title = stringResource(R.string.settings_music_root_title),
+                            subtitle = selectedMusicRootPath.ifBlank { stringResource(R.string.settings_music_folder_auto) },
                             onClick = {
                                 draftMusicPath = selectedMusicRootPath
                                 showMusicPathDialog = true
@@ -1262,8 +1267,8 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.CreateNewFolder,
                             iconBg = colors.oakMid,
                             iconTint = Color.White,
-                            title = "Añadir carpeta adicional (SAF)",
-                            subtitle = "Autoriza un directorio extra o SD sin perder metadatos propios",
+                            title = stringResource(R.string.settings_add_saf_title),
+                            subtitle = stringResource(R.string.settings_add_saf_sub),
                             onClick = onOpenFolderPicker,
                             sfProFont = sfProFont
                         )
@@ -1272,28 +1277,33 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Refresh,
                             iconBg = Color(0xFF2B6CB0),
                             title = "Re-escanear biblioteca",
-                            subtitle = "Actualiza pistas nuevas respetando ediciones manuales",
+                            subtitle = stringResource(R.string.settings_rescan_sub_safe),
                             onClick = onRescanLibrary,
                             sfProFont = sfProFont
                         )
                         SettingsInsetDivider()
+                        val enrichRunningTitle = stringResource(R.string.settings_enrich_online_running)
+                        val enrichIdleTitle = stringResource(R.string.settings_enrich_online)
+                        val enrichEmptyMsg = stringResource(R.string.settings_enrich_done_empty)
+                        val enrichNoneFmt = stringResource(R.string.settings_enrich_done_none)
+                        val enrichUpdatedFmt = stringResource(R.string.settings_enrich_done_updated)
                         SettingsActionRow(
                             icon = Icons.Rounded.CloudDownload,
                             iconBg = Color(0xFF0E7490),
-                            title = if (isEnrichingMetadata) "Completando metadatos online..." else "Completar metadatos faltantes online",
-                            subtitle = enrichMetadataStatus ?: "Busca álbum, año, género y carátula (iTunes gratis, sin API key)",
+                            title = if (isEnrichingMetadata) enrichRunningTitle else enrichIdleTitle,
+                            subtitle = enrichMetadataStatus ?: stringResource(R.string.settings_enrich_online_sub),
                             onClick = {
                                 if (!isEnrichingMetadata) {
                                     scope.launch {
                                         isEnrichingMetadata = true
-                                        enrichMetadataStatus = "Consultando..."
+                                        enrichMetadataStatus = enrichRunningTitle
                                         val (updated, total) = onEnrichMetadataOnline { done, count ->
-                                            enrichMetadataStatus = "Procesando $done / $count pistas..."
+                                            enrichMetadataStatus = "$done / $count"
                                         }
                                         enrichMetadataStatus = when {
-                                            total == 0 -> "Todas tus pistas ya tienen metadatos completos."
-                                            updated == 0 -> "No se encontraron datos nuevos online ($total revisadas)."
-                                            else -> "$updated de $total pistas completadas automáticamente."
+                                            total == 0 -> enrichEmptyMsg
+                                            updated == 0 -> String.format(enrichNoneFmt, total)
+                                            else -> String.format(enrichUpdatedFmt, updated, total)
                                         }
                                         isEnrichingMetadata = false
                                     }
@@ -1306,7 +1316,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.FilterAlt,
                             iconBg = Color(0xFF4A5568),
                             title = "Omitir clips menores de 5 s",
-                            subtitle = "Filtro conservador para evitar efectos o pitidos cortos",
+                            subtitle = stringResource(R.string.settings_short_filter_sub),
                             checked = settings.skipShortAudioFiles,
                             onCheckedChange = { settings.updateSkipShort(it) },
                             sfProFont = sfProFont
@@ -1316,7 +1326,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.LibraryMusic,
                             iconBg = Color(0xFF8B5CF6),
                             title = "Cargar Michael Jackson (Thriller MP3)",
-                            subtitle = "Instala Baby Be Mine + Billie Jean (Preview) comprimidos en MP3 con carátula en la ruta elegida",
+                            subtitle = stringResource(R.string.settings_install_sample_sub),
                             onClick = onLoadDemoTracks,
                             sfProFont = sfProFont
                         )
@@ -1340,7 +1350,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Lyrics,
                             iconBg = Color(0xFFB83280),
                             title = "Letras incrustadas + Online",
-                            subtitle = "Prioriza USLT/SYLT/©lyr/TTML/LRC locales y consulta BetterLyrics, LyricsPlus y LRCLIB",
+                            subtitle = stringResource(R.string.settings_online_lyrics_detail),
                             checked = settings.musixmatchSyncEnabled,
                             onCheckedChange = { settings.updateMusixmatch(it) },
                             sfProFont = sfProFont
@@ -1349,8 +1359,8 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.DeleteSweep,
                             iconBg = Color(0xFF64748B),
-                            title = if (cacheClearedFeedback) "Caché de letras vaciada" else "Limpiar caché de letras",
-                            subtitle = "Elimina archivos LRC/TXT guardados para recargar coincidencia",
+                            title = if (cacheClearedFeedback) stringResource(R.string.settings_lyrics_cache_cleared) else stringResource(R.string.settings_lyrics_cache_clear),
+                            subtitle = stringResource(R.string.settings_lyrics_cache_sub),
                             onClick = {
                                 onClearLyricsCache()
                                 cacheClearedFeedback = true
@@ -1369,14 +1379,14 @@ fun EditorialSettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${omittedTracks.size} archivos omitidos en último escaneo",
+                            text = stringResource(R.string.settings_omitted_count, omittedTracks.size),
                             color = colors.textSecondary,
                             fontFamily = sfProFont,
                             fontSize = 13.sp
                         )
                         if (omittedTracks.isNotEmpty()) {
                             Text(
-                                text = "Limpiar lista",
+                                text = stringResource(R.string.settings_omitted_clear),
                                 color = colors.accentText,
                                 fontFamily = sfProFont,
                                 fontSize = 13.sp,
@@ -1390,9 +1400,9 @@ fun EditorialSettingsScreen(
                     item(key = "omitted_empty") {
                         SettingsGroupBox {
                             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("No hay omitidos registrados", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.settings_omitted_empty_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
                                 Text(
-                                    "Cuando un archivo se descarte por formato no soportado, duración corta o carpeta del sistema, aparecerá aquí con su motivo técnico.",
+                                    stringResource(R.string.settings_omitted_empty_sub),
                                     color = colors.textSecondary,
                                     fontFamily = sfProFont,
                                     fontSize = 12.5.sp
@@ -1405,7 +1415,7 @@ fun EditorialSettingsScreen(
                         SettingsGroupBox {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(item.displayName, color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Motivo: ${item.reason}", color = colors.accentText, fontFamily = sfProFont, fontSize = 12.sp)
+                                Text(stringResource(R.string.settings_omitted_reason, item.reason), color = colors.accentText, fontFamily = sfProFont, fontSize = 12.sp)
                                 Text(item.uriOrPath, color = colors.textMuted, fontFamily = FontFamily.Monospace, fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
@@ -1419,7 +1429,7 @@ fun EditorialSettingsScreen(
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "Estado activo: ${capabilities.effectiveProfile.label}",
+                                text = stringResource(R.string.settings_perf_active_state, capabilities.effectiveProfile.label),
                                 color = colors.accentText,
                                 fontFamily = sfProFont,
                                 fontWeight = FontWeight.Bold,
@@ -1436,7 +1446,7 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "perf_profiles") {
-                    SettingsSectionTitle("Perfil gráfico adaptativo", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_perf_profile_section), sfProFont)
                     SettingsGroupBox {
                         IzemPerformanceProfile.entries.forEachIndexed { idx, profile ->
                             if (idx > 0) SettingsInsetDivider()
@@ -1470,7 +1480,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.AccessibilityNew,
                             iconBg = Color(0xFF475569),
                             title = "Reducir animaciones y elasticidad",
-                            subtitle = "Mantiene el tocadiscos e identidad visual suavizando transiciones y deformaciones de muelle",
+                            subtitle = stringResource(R.string.settings_perf_reduced_motion_sub),
                             checked = settings.reduceMotion,
                             onCheckedChange = { settings.updateReduceMotion(it) },
                             sfProFont = sfProFont
@@ -1481,12 +1491,12 @@ fun EditorialSettingsScreen(
 
             SettingsSubScreen.WRAPPED_PRIVACY -> {
                 item(key = "priv_policy") {
-                    SettingsSectionTitle("Política Offline-First", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_wrapped_policy_section), sfProFont)
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Tus datos permanecen en tu teléfono", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(stringResource(R.string.settings_wrapped_offline_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             Text(
-                                "Izem no contiene telemetría, rastreo publicitario ni cuentas obligatorias. Tus playlists, historial y rutas locales nunca salen del dispositivo.",
+                                stringResource(R.string.settings_wrapped_offline_body),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.5.sp,
@@ -1494,7 +1504,7 @@ fun EditorialSettingsScreen(
                             )
                             HorizontalDivider(color = colors.divider)
                             Text(
-                                text = "Única conexión opcional: búsqueda de letras en lrclib.net (desactivable en Biblioteca y Letras; envía título, artista, álbum y duración aproximada).",
+                                text = stringResource(R.string.settings_wrapped_online_note),
                                 color = colors.textMuted,
                                 fontFamily = sfProFont,
                                 fontSize = 11.5.sp,
@@ -1505,13 +1515,13 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "priv_wrapped_ctrl") {
-                    SettingsSectionTitle("Gestión local de Wrapped", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_wrapped_mgmt_section), sfProFont)
                     SettingsGroupBox {
                         SettingsSwitchRow(
                             icon = Icons.Rounded.AutoAwesome,
                             iconBg = Color(0xFFD9872E),
                             title = "Registrar escucha para Wrapped",
-                            subtitle = "Acumula tiempo activo de reproducción y escuchas válidas (>= 30 s) en Room local",
+                            subtitle = stringResource(R.string.settings_wrapped_record_detail),
                             checked = wrappedEnabled,
                             onCheckedChange = { wantEnable ->
                                 if (wantEnable) {
@@ -1527,8 +1537,8 @@ fun EditorialSettingsScreen(
                         SettingsActionRow(
                             icon = Icons.Rounded.Insights,
                             iconBg = Color(0xFF2B6CB0),
-                            title = "Ver estadísticas e historias ahora",
-                            subtitle = "Abre tu resumen local de Wrapped por periodo",
+                            title = stringResource(R.string.settings_wrapped_view_now),
+                            subtitle = stringResource(R.string.settings_wrapped_view_now_sub),
                             onClick = onOpenWrappedStory,
                             sfProFont = sfProFont
                         )
@@ -1540,7 +1550,7 @@ fun EditorialSettingsScreen(
                 item(key = "bkp_notice") {
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Copia manual local en JSON (IZEM & BitChord)", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
+                            Text(stringResource(R.string.settings_backup_card_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 14.5.sp)
                             Text(
                                 "Tus archivos MP3/FLAC/WAV no se duplican ni empaquetan: se exportan metadatos, historial, playlists y ajustes. Compatible para importar copias de BitChord y exportar en ambos formatos.",
                                 color = colors.textSecondary,
@@ -1552,11 +1562,11 @@ fun EditorialSettingsScreen(
                 }
 
                 item(key = "bkp_checks") {
-                    SettingsSectionTitle("Contenido incluido en exportación", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_backup_export_section), sfProFont)
                     SettingsGroupBox {
                         BackupCheckboxRow(
                             label = "Biblioteca y metadatos manuales",
-                            detail = "${backupPreview.tracksCount} registros en Room",
+                            detail = stringResource(R.string.settings_backup_tracks_detail, backupPreview.tracksCount),
                             checked = backupSelection.includeTracksMetadata,
                             onCheckedChange = { backupSelection = backupSelection.copy(includeTracksMetadata = it) },
                             sfProFont = sfProFont
@@ -1564,7 +1574,7 @@ fun EditorialSettingsScreen(
                         SettingsInsetDivider()
                         BackupCheckboxRow(
                             label = "Historial de escucha y Wrapped",
-                            detail = "${backupPreview.historyEventsCount} eventos de sesión real",
+                            detail = stringResource(R.string.settings_backup_history_detail, backupPreview.historyEventsCount),
                             checked = backupSelection.includePlaybackHistory,
                             onCheckedChange = { backupSelection = backupSelection.copy(includePlaybackHistory = it) },
                             sfProFont = sfProFont
@@ -1572,7 +1582,7 @@ fun EditorialSettingsScreen(
                         SettingsInsetDivider()
                         BackupCheckboxRow(
                             label = "Playlists, portadas y Favoritos",
-                            detail = "${backupPreview.playlistsCount} listas personalizadas",
+                            detail = stringResource(R.string.settings_backup_playlists_detail, backupPreview.playlistsCount),
                             checked = backupSelection.includePlaylistsAndFavorites,
                             onCheckedChange = { backupSelection = backupSelection.copy(includePlaylistsAndFavorites = it) },
                             sfProFont = sfProFont
@@ -1580,7 +1590,7 @@ fun EditorialSettingsScreen(
                         SettingsInsetDivider()
                         BackupCheckboxRow(
                             label = "Ajustes de estudio y Ecualizador",
-                            detail = "Apariencia, DSP, crossfade y perfiles",
+                            detail = stringResource(R.string.settings_backup_settings_detail),
                             checked = backupSelection.includeSettingsAndDsp,
                             onCheckedChange = { backupSelection = backupSelection.copy(includeSettingsAndDsp = it) },
                             sfProFont = sfProFont
@@ -1588,7 +1598,7 @@ fun EditorialSettingsScreen(
                         SettingsInsetDivider()
                         BackupCheckboxRow(
                             label = "Mi cuenta personal local",
-                            detail = "${userProfile.displayName} (${userProfile.handle}), bio y firma",
+                            detail = stringResource(R.string.settings_backup_profile_detail, userProfile.displayName, userProfile.handle),
                             checked = backupSelection.includeUserProfile,
                             onCheckedChange = { backupSelection = backupSelection.copy(includeUserProfile = it) },
                             sfProFont = sfProFont
@@ -1598,13 +1608,13 @@ fun EditorialSettingsScreen(
 
                 item(key = "bkp_actions") {
                     val estKb = ((backupPreview.estimatedBytes + 512L) / 1024L).coerceAtLeast(1L)
-                    SettingsSectionTitle("Tamaño estimado: ~${estKb} KB", sfProFont)
+                    SettingsSectionTitle(stringResource(R.string.settings_backup_est_size, estKb), sfProFont)
                     SettingsGroupBox {
                         SettingsActionRow(
                             icon = Icons.Rounded.UploadFile,
                             iconBg = Color(0xFF2F855A),
                             title = "Exportar copia de seguridad (.json)",
-                            subtitle = "Elige carpeta local o tarjeta SD para guardar el respaldo",
+                            subtitle = stringResource(R.string.settings_backup_export_sub),
                             onClick = {
                                 val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
                                 exportBackupLauncher.launch("izem_backup_$stamp.json")
@@ -1616,7 +1626,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.UploadFile,
                             iconBg = Color(0xFF6B46C1),
                             title = "Exportar en formato BitChord (.json)",
-                            subtitle = "Estructura estándar de BitChord (playlists, favoritos, historial y ajustes)",
+                            subtitle = stringResource(R.string.settings_backup_bitchord_sub),
                             onClick = {
                                 val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
                                 exportBitChordLauncher.launch("bitchord_compatible_izem_$stamp.json")
@@ -1628,7 +1638,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Download,
                             iconBg = Color(0xFF2B6CB0),
                             title = "Importar y validar copia existente",
-                            subtitle = "Detecta automáticamente copias de IZEM o BitChord (.json) antes de aplicar cambios",
+                            subtitle = stringResource(R.string.settings_backup_import_sub),
                             onClick = {
                                 importBackupLauncher.launch(arrayOf("application/json", "text/*"))
                             },
@@ -1639,7 +1649,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.DataObject,
                             iconBg = Color(0xFF8C5A2B),
                             title = "Inspeccionar o copiar mi JSON",
-                            subtitle = "Visualiza tus datos reales en texto plano (sin claves secretas)",
+                            subtitle = stringResource(R.string.settings_backup_view_json_sub),
                             onClick = {
                                 scope.launch {
                                     liveJsonPreviewText = onBuildJsonPreview()
@@ -1667,9 +1677,9 @@ fun EditorialSettingsScreen(
                 item(key = "wdg_info") {
                     SettingsGroupBox {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Familia de Widgets Izem", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            Text(stringResource(R.string.settings_widgets_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             Text(
-                                "Añádelos desde el selector de widgets de tu launcher en 5 formatos reales:\n• Apple Glass (4×2): fusión cálida con carátula, favorito y controles translúcidos\n• Tocadiscos 3D Nuvio: soporte 1:1, plato 3D y fondo teñido con la carátula\n• Compacto: carátula, título y Play/Pausa\n• Mediano: funda LP con vinilo surcado asomando y controles completos\n• Tocadiscos + Reloj: roble claro, reloj del sistema, funda LP y vinilo",
+                                stringResource(R.string.settings_widgets_desc),
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.5.sp,
@@ -1684,7 +1694,7 @@ fun EditorialSettingsScreen(
                             icon = Icons.Rounded.Refresh,
                             iconBg = Color(0xFFD9872E),
                             title = "Sincronizar widgets ahora",
-                            subtitle = widgetSyncMessage ?: "Fuerza redibujado con carátula, hora y estado actual de Media3",
+                            subtitle = widgetSyncMessage ?: stringResource(R.string.settings_widgets_sync_sub),
                             onClick = {
                                 IzemWidgetHelper.updateAllWidgets(context)
                                 widgetSyncMessage = "Widgets actualizados correctamente"
@@ -1704,40 +1714,40 @@ fun EditorialSettingsScreen(
             containerColor = colors.surface,
             shape = ContinuousSquircle(24.dp),
             title = {
-                Text("Mi cuenta local Izem", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_profile_dialog_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = draftProfName,
                         onValueChange = { draftProfName = it.take(48) },
-                        label = { Text("Nombre", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.settings_profile_name), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = draftProfHandle,
                         onValueChange = { draftProfHandle = it.take(24) },
-                        label = { Text("@usuario (firma en tarjetas)", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.settings_profile_handle), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = draftProfBio,
                         onValueChange = { draftProfBio = it.take(180) },
-                        label = { Text("Bio corta", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.settings_profile_bio), fontSize = 12.sp) },
                         maxLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = draftProfQuote,
                         onValueChange = { draftProfQuote = it.take(120) },
-                        label = { Text("Frase o lema personal", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.settings_profile_motto), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     TextButton(onClick = { avatarPickerLauncher.launch("image/*") }) {
-                        Text("Elegir foto de perfil desde galería", color = colors.accentText, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.settings_profile_pick_photo), color = colors.accentText, fontWeight = FontWeight.SemiBold)
                     }
                 }
             },
@@ -1746,12 +1756,12 @@ fun EditorialSettingsScreen(
                     onUpdateUserProfile(draftProfName, draftProfHandle, draftProfBio, draftProfQuote, null)
                     showProfileEditDialog = false
                 }) {
-                    Text("Guardar", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_save), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showProfileEditDialog = false }) {
-                    Text("Cancelar", color = colors.textSecondary)
+                    Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -1763,7 +1773,7 @@ fun EditorialSettingsScreen(
             containerColor = colors.surface,
             shape = ContinuousSquircle(24.dp),
             title = {
-                Text("Mis datos en JSON", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_json_dialog_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 LazyColumn(
@@ -1791,7 +1801,7 @@ fun EditorialSettingsScreen(
                     backupStatusMsg = "JSON completo copiado al portapapeles."
                     showJsonInspectorDialog = false
                 }) {
-                    Text("Copiar JSON", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_json_copy), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1808,7 +1818,7 @@ fun EditorialSettingsScreen(
             containerColor = colors.surface,
             shape = ContinuousSquircle(24.dp),
             title = {
-                Text("Ruta donde están tus músicas", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_folder_dialog_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1840,7 +1850,7 @@ fun EditorialSettingsScreen(
                     OutlinedTextField(
                         value = draftMusicPath,
                         onValueChange = { draftMusicPath = it },
-                        label = { Text("Ruta manual", fontSize = 12.sp) },
+                        label = { Text(stringResource(R.string.settings_folder_manual_label), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1852,7 +1862,7 @@ fun EditorialSettingsScreen(
                     if (chosen.isNotBlank()) onSelectMusicRootPath(chosen)
                     showMusicPathDialog = false
                 }) {
-                    Text("Aplicar y escanear", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_folder_apply_scan), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1861,10 +1871,10 @@ fun EditorialSettingsScreen(
                         showMusicPathDialog = false
                         onOpenFolderPicker()
                     }) {
-                        Text("Selector SAF", color = colors.textPrimary)
+                        Text(stringResource(R.string.settings_folder_saf_picker), color = colors.textPrimary)
                     }
                     TextButton(onClick = { showMusicPathDialog = false }) {
-                        Text("Cancelar", color = colors.textSecondary)
+                        Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                     }
                 }
             }
@@ -1878,11 +1888,11 @@ fun EditorialSettingsScreen(
             containerColor = colors.surface,
             shape = ContinuousSquircle(24.dp),
             title = {
-                Text("Desactivar Izem Wrapped", color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_wrapped_disable_title), color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
             text = {
                 Text(
-                    "Puedes pausar el registro manteniendo tus estadísticas actuales o eliminar el historial acumulado del dispositivo.",
+                    stringResource(R.string.settings_wrapped_disable_body),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 13.5.sp
@@ -1894,7 +1904,7 @@ fun EditorialSettingsScreen(
                     onSetWrappedEnabled(false, false)
                     showDisableWrappedDialog = false
                 }) {
-                    Text("Pausar y conservar", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_wrapped_pause_keep), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1904,10 +1914,10 @@ fun EditorialSettingsScreen(
                         onSetWrappedEnabled(false, true)
                         showDisableWrappedDialog = false
                     }) {
-                        Text("Pausar y eliminar", color = Color(0xFFE11D48), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.settings_wrapped_pause_delete), color = Color(0xFFE11D48), fontWeight = FontWeight.SemiBold)
                     }
                     TextButton(onClick = { showDisableWrappedDialog = false }) {
-                        Text("Cancelar", color = colors.textSecondary)
+                        Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                     }
                 }
             }
@@ -1929,7 +1939,7 @@ fun EditorialSettingsScreen(
                 val titleText = if (summary.sourceApp.equals("BitChord", ignoreCase = true)) {
                     "Importar copia de BitChord"
                 } else {
-                    "Restaurar copia válida (v${summary.schemaVersion})"
+                    stringResource(R.string.settings_backup_restore_title, summary.schemaVersion)
                 }
                 Text(titleText, color = colors.textPrimary, fontFamily = sfProFont, fontWeight = FontWeight.Bold)
             },
@@ -1975,16 +1985,16 @@ fun EditorialSettingsScreen(
                     pendingImportSummary = null
                     scope.launch {
                         val ok = onApplyBackupImport(toApply, strat)
-                        backupStatusMsg = if (ok) "Restauración completada sin errores." else "Error al aplicar la restauración."
+                        backupStatusMsg = if (ok) backupRestoreOkMsg else backupRestoreErrMsg
                         backupPreview = onBuildBackupPreview(backupSelection)
                     }
                 }) {
-                    Text("Aplicar", color = colors.accentText, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_apply), color = colors.accentText, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingImportSummary = null }) {
-                    Text("Cancelar", color = colors.textSecondary)
+                    Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
                 }
             }
         )

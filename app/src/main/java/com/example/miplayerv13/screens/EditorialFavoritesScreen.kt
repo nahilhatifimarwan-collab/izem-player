@@ -1,5 +1,7 @@
 package com.example.miplayerv13.screens
 
+import com.example.miplayerv13.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -91,7 +93,7 @@ fun EditorialFavoritesScreen(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "Favoritos",
+                    text = stringResource(R.string.nav_favorites),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 30.sp,
@@ -99,7 +101,7 @@ fun EditorialFavoritesScreen(
                     letterSpacing = (-0.8).sp
                 )
                 Text(
-                    text = "${favoriteTracks.size} guardadas",
+                    text = stringResource(R.string.favorites_saved_count, favoriteTracks.size),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 13.sp,
@@ -198,14 +200,14 @@ fun EditorialFavoritesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Tu colección privada está vacía",
+                        text = stringResource(R.string.favorites_empty_title),
                         color = colors.textPrimary,
                         fontFamily = sfProFont,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Pulsa el corazón en el reproductor o en cualquier pista para guardarla aquí.",
+                        text = stringResource(R.string.favorites_empty_sub),
                         color = colors.textSecondary,
                         fontFamily = sfProFont,
                         fontSize = 13.sp,
@@ -232,7 +234,7 @@ fun EditorialFavoritesScreen(
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null, tint = colors.surface, modifier = Modifier.size(19.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Reproducir", color = colors.surface, fontFamily = sfProFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.action_play), color = colors.surface, fontFamily = sfProFont, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Row(
@@ -248,7 +250,7 @@ fun EditorialFavoritesScreen(
                     ) {
                         Icon(Icons.Rounded.Shuffle, null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Aleatorio", color = colors.textPrimary, fontFamily = sfProFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_shuffle), color = colors.textPrimary, fontFamily = sfProFont, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -258,7 +260,7 @@ fun EditorialFavoritesScreen(
                 item(key = "fav_quick_spin") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            text = "Más escuchadas",
+                            text = stringResource(R.string.favorites_most_played),
                             color = colors.textPrimary,
                             fontFamily = sfProFont,
                             fontSize = 18.sp,
@@ -374,7 +376,7 @@ fun EditorialFavoritesScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${track.artist.ifBlank { "Artista desconocido" }} · ${track.album}",
+                                text = "${track.artist.ifBlank { stringResource(R.string.common_unknown_artist) }} · ${track.album}",
                                 color = colors.textSecondary,
                                 fontFamily = sfProFont,
                                 fontSize = 12.sp,
@@ -397,7 +399,7 @@ fun EditorialFavoritesScreen(
 
                         Icon(
                             imageVector = Icons.Rounded.Favorite,
-                            contentDescription = "Quitar de favoritos",
+                            contentDescription = stringResource(R.string.favorites_remove_cd),
                             tint = Color(0xFFE11D48),
                             modifier = Modifier
                                 .size(36.dp)
@@ -407,7 +409,7 @@ fun EditorialFavoritesScreen(
 
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = "Opciones",
+                            contentDescription = stringResource(R.string.common_options),
                             tint = colors.textSecondary,
                             modifier = Modifier
                                 .size(36.dp)

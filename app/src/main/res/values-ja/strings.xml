@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">バックアップを検証して復元</string>
     <string name="settings_inspect_json_title">JSON を確認 / コピー</string>
     <string name="settings_sync_widgets_title">ウィジェットを今すぐ同期</string>
+    <string name="crash_dialog_title">IZEM が予期せず終了しました</string>
+    <string name="crash_dialog_sub">端末内にローカル診断レポートが保存されました（外部送信なし）。コピーしてすぐ修正できます。</string>
+    <string name="crash_copy_btn">エラーをコピー</string>
+    <string name="crash_copied_feedback">クリップボードにコピーしました</string>
+    <string name="crash_continue_btn">続ける</string>
+    <string name="settings_ai_model_title">AI ビートモデル (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">インストール済み (23 MB) · ニューラルビート検出が有効</string>
+    <string name="settings_ai_model_missing">任意ダウンロード (23 MB) · BitChord の AI モデルを有効化</string>
+    <string name="settings_ai_model_downloading">AI モデルをダウンロード中… %1$d%%</string>
+    <string name="settings_ai_model_failed">ダウンロード失敗: %1$s</string>
+    <string name="settings_ai_model_download_btn">ダウンロード</string>
+    <string name="settings_ai_model_delete_btn">削除</string>
+    <string name="settings_diag_section">診断とメンテナンス</string>
+    <string name="settings_diag_copy_title">診断ログをコピー</string>
+    <string name="settings_diag_copy_sub">直近200件のローカルイベントをコピーします（完全オフライン）。</string>
+    <string name="settings_diag_copied">診断ログをコピーしました</string>
+    <string name="settings_maint_title">安全なメンテナンス</string>
+    <string name="settings_maint_sub">プレイリスト・お気に入り・Wrapped を消さずにキャッシュを削除して再構築</string>
+    <string name="settings_maint_done">キャッシュを消去し再スキャンを開始しました</string>
 </resources>

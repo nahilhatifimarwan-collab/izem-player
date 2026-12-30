@@ -451,4 +451,23 @@
     <string name="settings_import_json_title">Import &amp; validate backup</string>
     <string name="settings_inspect_json_title">Inspect or copy my JSON</string>
     <string name="settings_sync_widgets_title">Sync widgets now</string>
+    <string name="crash_dialog_title">IZEM closed unexpectedly</string>
+    <string name="crash_dialog_sub">A local diagnostic report was saved on your device. Nothing is sent online. Copy it to fix the bug quickly.</string>
+    <string name="crash_copy_btn">Copy error</string>
+    <string name="crash_copied_feedback">Copied to clipboard</string>
+    <string name="crash_continue_btn">Continue</string>
+    <string name="settings_ai_model_title">AI Beat Model (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Installed &amp; verified (23 MB) · Neural beat/downbeat detection active</string>
+    <string name="settings_ai_model_missing">Optional download (23 MB, SHA-256 verified) · Upgrades AutoMix to BitChord\'s AI model</string>
+    <string name="settings_ai_model_downloading">Downloading AI model… %1$d%%</string>
+    <string name="settings_ai_model_failed">Download failed: %1$s</string>
+    <string name="settings_ai_model_download_btn">Download</string>
+    <string name="settings_ai_model_delete_btn">Delete</string>
+    <string name="settings_diag_section">Diagnostics &amp; maintenance</string>
+    <string name="settings_diag_copy_title">Copy diagnostic log</string>
+    <string name="settings_diag_copy_sub">Copies the last 200 local events (playback, FFmpeg, AutoMix, errors). 100% offline.</string>
+    <string name="settings_diag_copied">Diagnostic log copied</string>
+    <string name="settings_maint_title">Safe maintenance</string>
+    <string name="settings_maint_sub">Clears artwork, lyrics &amp; DJ caches and rebuilds the index without deleting playlists, favorites or Wrapped</string>
+    <string name="settings_maint_done">Caches cleared &amp; library rescan started</string>
 </resources>

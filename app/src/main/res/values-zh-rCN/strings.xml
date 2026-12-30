@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">导入并校验备份</string>
     <string name="settings_inspect_json_title">查看或复制我的 JSON</string>
     <string name="settings_sync_widgets_title">立即同步小组件</string>
+    <string name="crash_dialog_title">IZEM 意外关闭</string>
+    <string name="crash_dialog_sub">本地诊断报告已保存在设备上（不会上传）。复制即可快速定位修复。</string>
+    <string name="crash_copy_btn">复制错误</string>
+    <string name="crash_copied_feedback">已复制到剪贴板</string>
+    <string name="crash_continue_btn">继续</string>
+    <string name="settings_ai_model_title">AI 节拍模型 (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">已安装并校验 (23 MB) · 神经节拍检测已启用</string>
+    <string name="settings_ai_model_missing">可选下载 (23 MB，SHA-256 校验) · 启用 BitChord AI 模型</string>
+    <string name="settings_ai_model_downloading">正在下载 AI 模型… %1$d%%</string>
+    <string name="settings_ai_model_failed">下载失败: %1$s</string>
+    <string name="settings_ai_model_download_btn">下载</string>
+    <string name="settings_ai_model_delete_btn">删除</string>
+    <string name="settings_diag_section">诊断与维护</string>
+    <string name="settings_diag_copy_title">复制诊断日志</string>
+    <string name="settings_diag_copy_sub">复制最近 200 条本地事件（100% 离线）。</string>
+    <string name="settings_diag_copied">诊断日志已复制</string>
+    <string name="settings_maint_title">安全维护</string>
+    <string name="settings_maint_sub">清理封面、歌词和 DJ 缓存并重建索引，不删除歌单、收藏或 Wrapped</string>
+    <string name="settings_maint_done">缓存已清理并开始重新扫描</string>
 </resources>

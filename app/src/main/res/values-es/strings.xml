@@ -451,4 +451,23 @@
     <string name="settings_import_json_title">Importar y validar copia existente</string>
     <string name="settings_inspect_json_title">Inspeccionar o copiar mi JSON</string>
     <string name="settings_sync_widgets_title">Sincronizar widgets ahora</string>
+    <string name="crash_dialog_title">IZEM se cerró por un error</string>
+    <string name="crash_dialog_sub">Se guardó un informe de diagnóstico local en tu dispositivo (no se envía nada a internet). Cópialo para arreglar el fallo rápido.</string>
+    <string name="crash_copy_btn">Copiar error</string>
+    <string name="crash_copied_feedback">Copiado al portapapeles</string>
+    <string name="crash_continue_btn">Continuar</string>
+    <string name="settings_ai_model_title">Modelo IA AutoMix (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Instalado y verificado (23 MB) · Detección neuronal de beats activa</string>
+    <string name="settings_ai_model_missing">Descarga opcional (23 MB, SHA-256 verificado) · Activa el modelo de IA real de BitChord</string>
+    <string name="settings_ai_model_downloading">Descargando modelo IA… %1$d%%</string>
+    <string name="settings_ai_model_failed">Error de descarga: %1$s</string>
+    <string name="settings_ai_model_download_btn">Descargar</string>
+    <string name="settings_ai_model_delete_btn">Borrar</string>
+    <string name="settings_diag_section">Diagnóstico y mantenimiento</string>
+    <string name="settings_diag_copy_title">Copiar diagnóstico</string>
+    <string name="settings_diag_copy_sub">Copia los últimos 200 eventos locales (audio, FFmpeg, AutoMix, errores). 100% offline.</string>
+    <string name="settings_diag_copied">Diagnóstico copiado</string>
+    <string name="settings_maint_title">Mantenimiento seguro</string>
+    <string name="settings_maint_sub">Limpia cachés de portadas, letras y DJ y reconstruye el índice sin borrar playlists, favoritos ni Wrapped</string>
+    <string name="settings_maint_done">Cachés limpiadas y re-escaneo iniciado</string>
 </resources>

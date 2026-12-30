@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">백업 가져오기 및 검증</string>
     <string name="settings_inspect_json_title">JSON 보기 또는 복사</string>
     <string name="settings_sync_widgets_title">지금 위젯 동기화</string>
+    <string name="crash_dialog_title">IZEM이 예기치 않게 종료되었습니다</string>
+    <string name="crash_dialog_sub">로컬 진단 보고서가 기기에 저장되었습니다(외부 전송 없음). 복사해서 빠르게 수정하세요.</string>
+    <string name="crash_copy_btn">오류 복사</string>
+    <string name="crash_copied_feedback">클립보드에 복사됨</string>
+    <string name="crash_continue_btn">계속</string>
+    <string name="settings_ai_model_title">AI 비트 모델 (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">설치 및 검증 완료 (23 MB) · 신경망 비트 감지 활성</string>
+    <string name="settings_ai_model_missing">선택적 다운로드 (23 MB) · BitChord AI 모델 활성화</string>
+    <string name="settings_ai_model_downloading">AI 모델 다운로드 중… %1$d%%</string>
+    <string name="settings_ai_model_failed">다운로드 실패: %1$s</string>
+    <string name="settings_ai_model_download_btn">다운로드</string>
+    <string name="settings_ai_model_delete_btn">삭제</string>
+    <string name="settings_diag_section">진단 및 유지 관리</string>
+    <string name="settings_diag_copy_title">진단 로그 복사</string>
+    <string name="settings_diag_copy_sub">최근 200개 로컬 이벤트를 복사합니다(100% 오프라인).</string>
+    <string name="settings_diag_copied">진단 로그 복사됨</string>
+    <string name="settings_maint_title">안전한 유지 관리</string>
+    <string name="settings_maint_sub">플레이리스트, 즐겨찾기, Wrapped를 유지하고 캐시를 정리하며 인덱스 재구성</string>
+    <string name="settings_maint_done">캐시 정리 및 다시 스캔 시작됨</string>
 </resources>

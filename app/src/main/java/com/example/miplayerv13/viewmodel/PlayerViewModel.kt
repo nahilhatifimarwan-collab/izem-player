@@ -84,6 +84,7 @@ import com.example.miplayerv13.data.WrappedSessionTracker
 import com.example.miplayerv13.data.normalizeUserHandle
 import com.example.miplayerv13.database.AppDatabase
 import com.example.miplayerv13.database.PlaybackHistoryEvent
+import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.service.MediaPlaybackService
 import com.example.miplayerv13.widgets.IzemWidgetHelper
@@ -2490,6 +2491,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                IzemDiagnostics.record("PlayerVM", "PlayerError(${error.errorCodeName}): ${error.cause?.message ?: error.message} track=${trackTitle}")
                 optimisticPlayRequestedAtMs = 0L
                 isCrossfading = false
                 djTransitionJob?.cancel()

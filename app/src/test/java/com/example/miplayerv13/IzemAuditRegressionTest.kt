@@ -8,8 +8,11 @@ import com.example.miplayerv13.audio.CozySynthState
 import com.example.miplayerv13.audio.DjTrackAnalysis
 import com.example.miplayerv13.audio.DjTransitionStyle
 import com.example.miplayerv13.audio.EbuR128Analyzer
+import com.example.miplayerv13.audio.IzemAiBeatTracker
 import com.example.miplayerv13.audio.IzemAutoMixPlanner
+import com.example.miplayerv13.audio.IzemMelSpectrogram
 import com.example.miplayerv13.audio.IzemSmartShuffleEngine
+import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.audio.IzemSoundProfile
 import com.example.miplayerv13.audio.ReplayGainCalculator
 import com.example.miplayerv13.audio.ReplayGainMetadata
@@ -2003,6 +2006,65 @@ class IzemAuditRegressionTest {
             groqNotes = null
         )
         assertEquals(LinerNotesSource.ONLINE_WIKIPEDIA, wiki.source)
+    }
+
+    @Test
+    fun melSpectrogram_computes128SlaneyBandsAndResamplesTo22k() {
+        val sr = 44_100
+        val oneSec44k = FloatArray(sr) { i -> sin(2.0 * PI * 440.0 * i / sr).toFloat() * 0.5f }
+        val pcm22k = IzemMelSpectrogram.resampleTo22050(oneSec44k, sr)
+        assertTrue("Resampled length should be ~22050, got ${pcm22k.size}", pcm22k.size in 21_900..22_200)
+
+        val spec = IzemMelSpectrogram.compute(pcm22k)
+        assertNotNull(spec)
+        assertEquals(128, spec!!.mels)
+        assertTrue("Expected ~50 frames for 1s audio, got ${spec.frames}", spec.frames in 48..52)
+        assertEquals(spec.frames * 128, spec.values.size)
+        assertTrue("All mel values must be finite and non-negative", spec.values.all { it.isFinite() && it >= 0f })
+    }
+
+    @Test
+    fun aiBeatTracker_picksParabolicPeaksAndEstimates120Bpm() {
+        // Synthetic 50 FPS logits with peaks every 25 frames (= 0.5s = 120 BPM)
+        val logits = FloatArray(300) { -1f }
+        for (k in 0 until 10) {
+            val peak = 20 + k * 25
+            logits[peak - 1] = 1.0f
+            logits[peak] = 3.0f
+            logits[peak + 1] = 1.5f
+        }
+        val frames = IzemAiBeatTracker.pickPeaks(logits)
+        assertEquals(10, frames.size)
+        assertTrue("Parabolic refinement should shift slightly right", frames.first() > 20.0 && frames.first() < 20.25)
+
+        val beatsSec = frames.map { it / IzemMelSpectrogram.FRAME_RATE }
+        val bpm = IzemAiBeatTracker.tempoFromBeats(beatsSec)
+        assertEquals(120.0, bpm, 0.5)
+
+        val conf = IzemAiBeatTracker.gridConfidence(beatsSec, List(beatsSec.size) { 3.0 })
+        assertTrue("Confidence should be in (0.7, 0.95], got $conf", conf > 0.7 && conf <= 0.95)
+    }
+
+    @Test
+    fun diagnosticsRingBuffer_capsAtMaxEntriesAndBuildsReport() {
+        IzemDiagnostics.clear()
+        for (i in 1..250) {
+            IzemDiagnostics.record("Test", "event-$i")
+        }
+        val snap = IzemDiagnostics.snapshot()
+        assertEquals(IzemDiagnostics.MAX_ENTRIES, snap.size)
+        assertTrue(snap.first().contains("event-51"))
+        assertTrue(snap.last().contains("event-250"))
+
+        val report = IzemDiagnostics.buildDiagnosticReport(
+            headerInfo = "TestDevice",
+            crashTrace = "java.lang.IllegalStateException: boom"
+        )
+        assertTrue(report.contains("IZEM Diagnostic Report"))
+        assertTrue(report.contains("TestDevice"))
+        assertTrue(report.contains("IllegalStateException: boom"))
+        assertTrue(report.contains("event-250"))
+        IzemDiagnostics.clear()
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

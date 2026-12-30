@@ -1,6 +1,7 @@
 package com.example.miplayerv13.screens
 
 import androidx.compose.ui.res.stringResource
+import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,8 +22,10 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -48,7 +51,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.miplayerv13.R
+import com.example.miplayerv13.audio.AiModelState
 import com.example.miplayerv13.audio.DjTransitionStyle
+import com.example.miplayerv13.audio.IzemAiModelManager
+import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.utils.IzemLanguageMode
 import com.example.miplayerv13.utils.izemStr
 import com.example.miplayerv13.audio.ReplayGainMode
@@ -708,6 +714,14 @@ fun EditorialSettingsScreen(
                     }
                 }
 
+                // Diagnostics & Safe Maintenance (1-tap local log copy + safe cache rebuild)
+                item(key = "hub_diagnostics") {
+                    DiagnosticsAndMaintenanceSection(
+                        onRescan = onRescanLibrary,
+                        sfProFont = sfProFont
+                    )
+                }
+
                 // 2. Audio y DJ (conciso)
                 item(key = "simple_audio") {
                     SettingsSectionTitle(izemStr(R.string.settings_section_audio_dj), sfProFont)
@@ -765,6 +779,8 @@ fun EditorialSettingsScreen(
                                 }
                             }
                         }
+                        SettingsInsetDivider()
+                        AiBeatModelSettingsRow(sfProFont = sfProFont)
                         SettingsInsetDivider()
                         SettingsSwitchRow(
                             icon = Icons.Rounded.AllInclusive,
@@ -1214,6 +1230,8 @@ fun EditorialSettingsScreen(
                             },
                             sfProFont = sfProFont
                         )
+                        SettingsInsetDivider()
+                        AiBeatModelSettingsRow(sfProFont = sfProFont)
                         SettingsInsetDivider()
                         SettingsSwitchRow(
                             icon = Icons.Rounded.Equalizer,
@@ -1998,6 +2016,171 @@ fun EditorialSettingsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun AiBeatModelSettingsRow(sfProFont: FontFamily) {
+    val context = LocalContext.current
+    val colors = IzemTheme.colors
+    val modelState by IzemAiModelManager.state.collectAsState()
+
+    LaunchedEffect(Unit) {
+        IzemAiModelManager.refreshState(context)
+    }
+
+    val subtitleText = when (val s = modelState) {
+        is AiModelState.Ready -> stringResource(R.string.settings_ai_model_ready)
+        is AiModelState.Missing -> stringResource(R.string.settings_ai_model_missing)
+        is AiModelState.Downloading -> stringResource(R.string.settings_ai_model_downloading, (s.fraction * 100f).toInt().coerceIn(0, 100))
+        is AiModelState.Failed -> stringResource(R.string.settings_ai_model_failed, s.reason)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(ContinuousSquircle(10.dp))
+                .background(Color(0xFF7C3AED)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.settings_ai_model_title),
+                color = colors.textPrimary,
+                fontFamily = sfProFont,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = subtitleText,
+                color = colors.textSecondary,
+                fontFamily = sfProFont,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp
+            )
+            if (modelState is AiModelState.Downloading) {
+                Spacer(modifier = Modifier.height(4.dp))
+                LinearProgressIndicator(
+                    progress = { (modelState as AiModelState.Downloading).fraction.coerceIn(0f, 1f) },
+                    color = colors.accentText,
+                    trackColor = colors.surfaceElevated,
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
+                )
+            }
+        }
+        when (modelState) {
+            is AiModelState.Ready -> {
+                TextButton(onClick = { IzemAiModelManager.deleteModel(context) }) {
+                    Text(
+                        text = stringResource(R.string.settings_ai_model_delete_btn),
+                        color = Color(0xFFE11D48),
+                        fontFamily = sfProFont,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+            is AiModelState.Downloading -> {
+                CircularProgressIndicator(
+                    color = colors.accentText,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(colors.textPrimary)
+                        .clickable { IzemAiModelManager.startDownload(context) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_ai_model_download_btn),
+                        color = colors.surface,
+                        fontFamily = sfProFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticsAndMaintenanceSection(
+    onRescan: () -> Unit,
+    sfProFont: FontFamily
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var diagCopied by remember { mutableStateOf(false) }
+    var maintDone by remember { mutableStateOf(false) }
+    val copyDoneMsg = stringResource(R.string.settings_diag_copied)
+    val copySubMsg = stringResource(R.string.settings_diag_copy_sub)
+    val maintDoneMsg = stringResource(R.string.settings_maint_done)
+    val maintSubMsg = stringResource(R.string.settings_maint_sub)
+
+    Column {
+        SettingsSectionTitle(stringResource(R.string.settings_diag_section), sfProFont)
+        SettingsGroupBox {
+            Column {
+                SettingsActionRow(
+                    icon = Icons.Rounded.BugReport,
+                    iconBg = Color(0xFF0F766E),
+                    title = stringResource(R.string.settings_diag_copy_title),
+                    subtitle = if (diagCopied) copyDoneMsg else copySubMsg,
+                    onClick = {
+                        val report = IzemDiagnostics.buildDiagnosticReport()
+                        runCatching {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                            cm?.setPrimaryClip(android.content.ClipData.newPlainText("IZEM Diagnostic Log", report))
+                        }
+                        diagCopied = true
+                    },
+                    sfProFont = sfProFont
+                )
+                SettingsInsetDivider()
+                SettingsActionRow(
+                    icon = Icons.Rounded.CleaningServices,
+                    iconBg = Color(0xFFB45309),
+                    title = stringResource(R.string.settings_maint_title),
+                    subtitle = if (maintDone) maintDoneMsg else maintSubMsg,
+                    onClick = {
+                        scope.launch {
+                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                runCatching {
+                                    context.getSharedPreferences("izem_liner_notes_cache", Context.MODE_PRIVATE).edit().clear().apply()
+                                    java.io.File(context.filesDir, "izem_dj_cache_v1.json").delete()
+                                    java.io.File(context.cacheDir, "image_cache").deleteRecursively()
+                                    java.io.File(context.filesDir, "lyrics_cache").deleteRecursively()
+                                    context.cacheDir.listFiles()?.filter { it.name.endsWith(".lrc") || it.name.endsWith(".txt") }?.forEach { it.delete() }
+                                }
+                            }
+                            IzemDiagnostics.record("Maintenance", "Cleared caches & triggered safe rescan")
+                            maintDone = true
+                            onRescan()
+                        }
+                    },
+                    sfProFont = sfProFont
+                )
+            }
+        }
     }
 }
 

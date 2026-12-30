@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">استيراد والتحقق من النسخة</string>
     <string name="settings_inspect_json_title">فحص أو نسخ JSON</string>
     <string name="settings_sync_widgets_title">مزامنة الأدوات الآن</string>
+    <string name="crash_dialog_title">أُغلق IZEM بشكل غير متوقع</string>
+    <string name="crash_dialog_sub">تم حفظ تقرير تشخيص محلي على جهازك (لا يُرسل شيء عبر الإنترنت). انسخه لإصلاح الخطأ بسرعة.</string>
+    <string name="crash_copy_btn">نسخ الخطأ</string>
+    <string name="crash_copied_feedback">تم النسخ إلى الحافظة</string>
+    <string name="crash_continue_btn">متابعة</string>
+    <string name="settings_ai_model_title">نموذج الذكاء الاصطناعي (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">مثبّت وموثّق (23 MB) · كشف الإيقاع العصبي نشط</string>
+    <string name="settings_ai_model_missing">تنزيل اختياري (23 MB) · يفعّل نموذج الذكاء الاصطناعي لـ BitChord</string>
+    <string name="settings_ai_model_downloading">جارٍ تنزيل نموذج الذكاء الاصطناعي… %1$d%%</string>
+    <string name="settings_ai_model_failed">فشل التنزيل: %1$s</string>
+    <string name="settings_ai_model_download_btn">تنزيل</string>
+    <string name="settings_ai_model_delete_btn">حذف</string>
+    <string name="settings_diag_section">التشخيص والصيانة</string>
+    <string name="settings_diag_copy_title">نسخ سجل التشخيص</string>
+    <string name="settings_diag_copy_sub">ينسخ آخر 200 حدث محلي (100% بدون إنترنت).</string>
+    <string name="settings_diag_copied">تم نسخ السجل</string>
+    <string name="settings_maint_title">صيانة آمنة</string>
+    <string name="settings_maint_sub">يمسح الذاكرة المؤقتة ويعيد الفهرسة دون حذف القوائم أو المفضلة أو Wrapped</string>
+    <string name="settings_maint_done">تم مسح الذاكرة المؤقتة وبدء الفحص</string>
 </resources>

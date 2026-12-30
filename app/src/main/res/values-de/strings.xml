@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Backup importieren &amp; prüfen</string>
     <string name="settings_inspect_json_title">Mein JSON ansehen / kopieren</string>
     <string name="settings_sync_widgets_title">Widgets jetzt synchronisieren</string>
+    <string name="crash_dialog_title">IZEM wurde unerwartet beendet</string>
+    <string name="crash_dialog_sub">Ein lokaler Bericht wurde gespeichert (nichts wird hochgeladen). Kopiere ihn, um den Fehler schnell zu beheben.</string>
+    <string name="crash_copy_btn">Fehler kopieren</string>
+    <string name="crash_copied_feedback">In die Zwischenablage kopiert</string>
+    <string name="crash_continue_btn">Weiter</string>
+    <string name="settings_ai_model_title">KI-Beat-Modell (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Installiert &amp; geprüft (23 MB) · Neuronale Beat-Erkennung aktiv</string>
+    <string name="settings_ai_model_missing">Optionaler Download (23 MB) · Aktiviert das KI-Modell von BitChord</string>
+    <string name="settings_ai_model_downloading">KI-Modell wird geladen… %1$d%%</string>
+    <string name="settings_ai_model_failed">Download fehlgeschlagen: %1$s</string>
+    <string name="settings_ai_model_download_btn">Laden</string>
+    <string name="settings_ai_model_delete_btn">Löschen</string>
+    <string name="settings_diag_section">Diagnose &amp; Wartung</string>
+    <string name="settings_diag_copy_title">Diagnoseprotokoll kopieren</string>
+    <string name="settings_diag_copy_sub">Kopiert die letzten 200 lokalen Ereignisse (100 % offline).</string>
+    <string name="settings_diag_copied">Protokoll kopiert</string>
+    <string name="settings_maint_title">Sichere Wartung</string>
+    <string name="settings_maint_sub">Leert Caches und baut den Index neu auf, ohne Playlists, Favoriten oder Wrapped zu löschen</string>
+    <string name="settings_maint_done">Caches geleert &amp; Scan gestartet</string>
 </resources>

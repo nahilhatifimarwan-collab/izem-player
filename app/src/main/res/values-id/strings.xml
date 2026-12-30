@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Impor &amp; validasi cadangan</string>
     <string name="settings_inspect_json_title">Periksa atau salin JSON</string>
     <string name="settings_sync_widgets_title">Sinkronkan widget sekarang</string>
+    <string name="crash_dialog_title">IZEM tertutup secara tak terduga</string>
+    <string name="crash_dialog_sub">Laporan diagnostik lokal disimpan di perangkat (tidak dikirim online). Salin untuk memperbaiki bug dengan cepat.</string>
+    <string name="crash_copy_btn">Salin error</string>
+    <string name="crash_copied_feedback">Disalin ke papan klip</string>
+    <string name="crash_continue_btn">Lanjutkan</string>
+    <string name="settings_ai_model_title">Model AI AutoMix (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Terpasang &amp; terverifikasi (23 MB) · Deteksi ketukan saraf aktif</string>
+    <string name="settings_ai_model_missing">Unduhan opsional (23 MB) · Mengaktifkan model AI BitChord</string>
+    <string name="settings_ai_model_downloading">Mengunduh model AI… %1$d%%</string>
+    <string name="settings_ai_model_failed">Unduhan gagal: %1$s</string>
+    <string name="settings_ai_model_download_btn">Unduh</string>
+    <string name="settings_ai_model_delete_btn">Hapus</string>
+    <string name="settings_diag_section">Diagnostik &amp; pemeliharaan</string>
+    <string name="settings_diag_copy_title">Salin log diagnostik</string>
+    <string name="settings_diag_copy_sub">Menyalin 200 peristiwa lokal terakhir (100% offline).</string>
+    <string name="settings_diag_copied">Log diagnostik disalin</string>
+    <string name="settings_maint_title">Pemeliharaan aman</string>
+    <string name="settings_maint_sub">Membersihkan cache dan membangun ulang indeks tanpa menghapus daftar putar, favorit, atau Wrapped</string>
+    <string name="settings_maint_done">Cache dibersihkan &amp; pemindaian dimulai</string>
 </resources>

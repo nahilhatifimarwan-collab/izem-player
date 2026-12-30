@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Back-up importeren &amp; controleren</string>
     <string name="settings_inspect_json_title">Mijn JSON bekijken of kopiëren</string>
     <string name="settings_sync_widgets_title">Widgets nu synchroniseren</string>
+    <string name="crash_dialog_title">IZEM is onverwacht gesloten</string>
+    <string name="crash_dialog_sub">Een lokaal rapport is opgeslagen (niets wordt verzonden). Kopieer het om de bug snel te verhelpen.</string>
+    <string name="crash_copy_btn">Fout kopiëren</string>
+    <string name="crash_copied_feedback">Gekopieerd naar klembord</string>
+    <string name="crash_continue_btn">Doorgaan</string>
+    <string name="settings_ai_model_title">AI-beatmodel (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Geïnstalleerd &amp; geverifieerd (23 MB) · Neurale detectie actief</string>
+    <string name="settings_ai_model_missing">Optionele download (23 MB) · Activeert BitChords AI-model</string>
+    <string name="settings_ai_model_downloading">AI-model downloaden… %1$d%%</string>
+    <string name="settings_ai_model_failed">Download mislukt: %1$s</string>
+    <string name="settings_ai_model_download_btn">Downloaden</string>
+    <string name="settings_ai_model_delete_btn">Wissen</string>
+    <string name="settings_diag_section">Diagnose &amp; onderhoud</string>
+    <string name="settings_diag_copy_title">Diagnoselog kopiëren</string>
+    <string name="settings_diag_copy_sub">Kopieert de laatste 200 lokale gebeurtenissen (100% offline).</string>
+    <string name="settings_diag_copied">Log gekopieerd</string>
+    <string name="settings_maint_title">Veilig onderhoud</string>
+    <string name="settings_maint_sub">Wist caches en herstelt de index zonder playlists, favorieten of Wrapped te wissen</string>
+    <string name="settings_maint_done">Caches gewist &amp; scan gestart</string>
 </resources>

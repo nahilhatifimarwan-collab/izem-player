@@ -44,3 +44,7 @@
 -keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder {
     private java.nio.ByteBuffer growOutputBuffer(androidx.media3.decoder.SimpleDecoderOutputBuffer, int);
 }
+
+# ONNX Runtime JNI (Beat This! neural AutoMix)
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

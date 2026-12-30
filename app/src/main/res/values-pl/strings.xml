@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Importuj i sprawdź kopię</string>
     <string name="settings_inspect_json_title">Podgląd lub kopia JSON</string>
     <string name="settings_sync_widgets_title">Synchronizuj widgety</string>
+    <string name="crash_dialog_title">IZEM został nieoczekiwanie zamknięty</string>
+    <string name="crash_dialog_sub">Lokalny raport został zapisany (nic nie jest wysyłane). Skopiuj go, aby szybko naprawić błąd.</string>
+    <string name="crash_copy_btn">Kopiuj błąd</string>
+    <string name="crash_copied_feedback">Skopiowano do schowka</string>
+    <string name="crash_continue_btn">Kontynuuj</string>
+    <string name="settings_ai_model_title">Model AI AutoMix (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Zainstalowano i zweryfikowano (23 MB) · Wykrywanie neuronowe aktywne</string>
+    <string name="settings_ai_model_missing">Opcjonalne pobieranie (23 MB) · Aktywuje model AI BitChord</string>
+    <string name="settings_ai_model_downloading">Pobieranie modelu AI… %1$d%%</string>
+    <string name="settings_ai_model_failed">Pobieranie nie powiodło się: %1$s</string>
+    <string name="settings_ai_model_download_btn">Pobierz</string>
+    <string name="settings_ai_model_delete_btn">Usuń</string>
+    <string name="settings_diag_section">Diagnostyka i konserwacja</string>
+    <string name="settings_diag_copy_title">Kopiuj dziennik</string>
+    <string name="settings_diag_copy_sub">Kopiuje ostatnie 200 lokalnych zdarzeń (100% offline).</string>
+    <string name="settings_diag_copied">Dziennik skopiowany</string>
+    <string name="settings_maint_title">Bezpieczna konserwacja</string>
+    <string name="settings_maint_sub">Czyści pamięci podręczne bez usuwania playlist, ulubionych ani Wrapped</string>
+    <string name="settings_maint_done">Wyczyszczono cache i rozpoczęto skan</string>
 </resources>

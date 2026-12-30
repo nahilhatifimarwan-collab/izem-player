@@ -48,6 +48,7 @@ import com.example.miplayerv13.audio.DjTransitionFilterProcessor
 import com.example.miplayerv13.audio.DjTransitionStyle
 import com.example.miplayerv13.audio.DjVisualFeed
 import com.example.miplayerv13.audio.IzemAutoMixPlanner
+import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.audio.ReplayGainAudioProcessor
 import com.example.miplayerv13.audio.buildDjAwareExoPlayer
 import com.example.miplayerv13.widgets.IzemWidgetHelper
@@ -135,6 +136,7 @@ class MediaPlaybackService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            IzemDiagnostics.record("MediaService", "PlayerError(${error.errorCodeName}): ${error.message}")
             publishPlaybackSnapshot(activeDeck)
         }
     }
@@ -540,6 +542,7 @@ class MediaPlaybackService : MediaSessionService() {
         val beatMatchRate = mixPlan.tempoMatchRate.toFloat()
         val cueInMs = mixPlan.cueInMs
         val resolvedStyle = mixPlan.style
+        IzemDiagnostics.record("AutoMix", "style=${resolvedStyle.name} outBpm=$outBpm inBpm=$inBpm rate=%.3f cue=${cueInMs}ms".format(beatMatchRate))
 
         var handedOff = false
         try {

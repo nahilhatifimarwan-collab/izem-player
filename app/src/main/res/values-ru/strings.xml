@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Импорт и проверка копии</string>
     <string name="settings_inspect_json_title">Просмотреть или скопировать JSON</string>
     <string name="settings_sync_widgets_title">Синхронизировать виджеты</string>
+    <string name="crash_dialog_title">IZEM неожиданно закрылся</string>
+    <string name="crash_dialog_sub">Локальный отчёт сохранён на устройстве (ничего не отправляется). Скопируйте его для быстрого исправления.</string>
+    <string name="crash_copy_btn">Скопировать ошибку</string>
+    <string name="crash_copied_feedback">Скопировано в буфер обмена</string>
+    <string name="crash_continue_btn">Продолжить</string>
+    <string name="settings_ai_model_title">ИИ-модель битов (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Установлено и проверено (23 МБ) · Нейросетевой анализ активен</string>
+    <string name="settings_ai_model_missing">Опциональная загрузка (23 МБ) · Включает ИИ-модель BitChord</string>
+    <string name="settings_ai_model_downloading">Загрузка ИИ-модели… %1$d%%</string>
+    <string name="settings_ai_model_failed">Ошибка загрузки: %1$s</string>
+    <string name="settings_ai_model_download_btn">Скачать</string>
+    <string name="settings_ai_model_delete_btn">Удалить</string>
+    <string name="settings_diag_section">Диагностика и обслуживание</string>
+    <string name="settings_diag_copy_title">Скопировать диагностику</string>
+    <string name="settings_diag_copy_sub">Копирует последние 200 локальных событий (100% офлайн).</string>
+    <string name="settings_diag_copied">Диагностика скопирована</string>
+    <string name="settings_maint_title">Безопасная очистка</string>
+    <string name="settings_maint_sub">Очищает кэш и пересобирает индекс без удаления плейлистов, избранного и Wrapped</string>
+    <string name="settings_maint_done">Кэш очищен, сканирование запущено</string>
 </resources>

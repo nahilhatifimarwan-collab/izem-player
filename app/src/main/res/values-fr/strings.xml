@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Importer et valider une sauvegarde</string>
     <string name="settings_inspect_json_title">Inspecter ou copier mon JSON</string>
     <string name="settings_sync_widgets_title">Synchroniser les widgets</string>
+    <string name="crash_dialog_title">IZEM s\'est fermé de façon inattendue</string>
+    <string name="crash_dialog_sub">Un rapport local a été enregistré sur l\'appareil (rien n\'est envoyé en ligne). Copiez-le pour corriger le bug.</string>
+    <string name="crash_copy_btn">Copier l\'erreur</string>
+    <string name="crash_copied_feedback">Copié dans le presse-papiers</string>
+    <string name="crash_continue_btn">Continuer</string>
+    <string name="settings_ai_model_title">Modèle IA AutoMix (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Installé et vérifié (23 Mo) · Détection neuronale active</string>
+    <string name="settings_ai_model_missing">Téléchargement optionnel (23 Mo) · Active le modèle IA de BitChord</string>
+    <string name="settings_ai_model_downloading">Téléchargement du modèle IA… %1$d%%</string>
+    <string name="settings_ai_model_failed">Échec du téléchargement : %1$s</string>
+    <string name="settings_ai_model_download_btn">Télécharger</string>
+    <string name="settings_ai_model_delete_btn">Supprimer</string>
+    <string name="settings_diag_section">Diagnostic et maintenance</string>
+    <string name="settings_diag_copy_title">Copier le journal</string>
+    <string name="settings_diag_copy_sub">Copie les 200 derniers événements locaux (100 % hors ligne).</string>
+    <string name="settings_diag_copied">Journal copié</string>
+    <string name="settings_maint_title">Maintenance sûre</string>
+    <string name="settings_maint_sub">Vide les caches et reconstruit l\'index sans toucher aux playlists, favoris ni Wrapped</string>
+    <string name="settings_maint_done">Caches vidés et scan relancé</string>
 </resources>

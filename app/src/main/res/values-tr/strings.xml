@@ -443,4 +443,23 @@
     <string name="settings_import_json_title">Yedeği içe aktar ve doğrula</string>
     <string name="settings_inspect_json_title">JSON\'umu incele veya kopyala</string>
     <string name="settings_sync_widgets_title">Widget\'ları şimdi eşitle</string>
+    <string name="crash_dialog_title">IZEM beklenmedik şekilde kapandı</string>
+    <string name="crash_dialog_sub">Cihazınızda yerel bir tanılama raporu kaydedildi (çevrimiçi gönderilmez). Hatayı hızlıca düzeltmek için kopyalayın.</string>
+    <string name="crash_copy_btn">Hatayı kopyala</string>
+    <string name="crash_copied_feedback">Panoya kopyalandı</string>
+    <string name="crash_continue_btn">Devam et</string>
+    <string name="settings_ai_model_title">YZ Ritim Modeli (Beat This! ONNX)</string>
+    <string name="settings_ai_model_ready">Yüklü ve doğrulandı (23 MB) · Sinirsel ritim algılama etkin</string>
+    <string name="settings_ai_model_missing">İsteğe bağlı indirme (23 MB) · BitChord YZ modelini etkinleştirir</string>
+    <string name="settings_ai_model_downloading">YZ modeli indiriliyor… %1$d%%</string>
+    <string name="settings_ai_model_failed">İndirme başarısız: %1$s</string>
+    <string name="settings_ai_model_download_btn">İndir</string>
+    <string name="settings_ai_model_delete_btn">Sil</string>
+    <string name="settings_diag_section">Tanılama ve bakım</string>
+    <string name="settings_diag_copy_title">Tanılama günlüğünü kopyala</string>
+    <string name="settings_diag_copy_sub">Son 200 yerel olayı kopyalar (%100 çevrimdışı).</string>
+    <string name="settings_diag_copied">Günlük kopyalandı</string>
+    <string name="settings_maint_title">Güvenli bakım</string>
+    <string name="settings_maint_sub">Listeleri, favorileri veya Wrapped\'ı silmeden önbelleği temizler ve dizini yeniler</string>
+    <string name="settings_maint_done">Önbellek temizlendi ve tarama başlatıldı</string>
 </resources>

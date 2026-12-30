@@ -60,6 +60,7 @@ import com.example.miplayerv13.audio.SleepTimerMode
 import com.example.miplayerv13.components.*
 import com.example.miplayerv13.audio.IzemSmartShuffleEngine
 import com.example.miplayerv13.data.AudioTechnicalInfoExtractor
+import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.data.rememberResolvedAlbumArt
 import com.example.miplayerv13.database.AppDatabase
 import com.example.miplayerv13.database.PlaybackHistoryEvent
@@ -131,6 +132,8 @@ fun PlayerScreen(
     var selectedMood by remember { mutableStateOf(IzemMood.ALL) }
     var smartShuffleEnabled by remember { mutableStateOf(false) }
     val recentHistoryUris = remember { mutableStateListOf<String>() }
+    var pendingCrashReport by remember { mutableStateOf(IzemDiagnostics.peekPendingCrashReport(context)) }
+    var crashCopied by remember { mutableStateOf(false) }
 
     var trackForContextMenu by remember { mutableStateOf<TrackEntity?>(null) }
     var trackToEditMetadata by remember { mutableStateOf<TrackEntity?>(null) }
@@ -2516,6 +2519,86 @@ fun PlayerScreen(
                     dismissButton = {
                         TextButton(onClick = { showNewPlaylistDialog = false }) {
                             Text(stringResource(R.string.action_cancel), color = colors.textSecondary)
+                        }
+                    }
+                )
+            }
+
+            // 10a. Local Crash Recovery Dialog (only shown if previous run crashed)
+            val crashReport = pendingCrashReport
+            if (crashReport != null) {
+                AlertDialog(
+                    onDismissRequest = {
+                        IzemDiagnostics.dismissPendingCrashReport(context)
+                        pendingCrashReport = null
+                    },
+                    containerColor = colors.surface,
+                    shape = ContinuousSquircle(24.dp),
+                    title = {
+                        Text(
+                            text = stringResource(R.string.crash_dialog_title),
+                            color = colors.textPrimary,
+                            fontFamily = sfProFont,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = stringResource(R.string.crash_dialog_sub),
+                                color = colors.textSecondary,
+                                fontFamily = sfProFont,
+                                fontSize = 13.sp
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 100.dp, max = 220.dp)
+                                    .clip(ContinuousSquircle(12.dp))
+                                    .background(colors.surfaceElevated)
+                                    .border(0.75.dp, colors.divider, ContinuousSquircle(12.dp))
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(10.dp)
+                            ) {
+                                Text(
+                                    text = crashReport,
+                                    color = colors.textPrimary,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
+                                    lineHeight = 14.sp
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                runCatching {
+                                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("IZEM Crash Log", crashReport))
+                                }
+                                crashCopied = true
+                            }
+                        ) {
+                            Text(
+                                text = if (crashCopied) stringResource(R.string.crash_copied_feedback) else stringResource(R.string.crash_copy_btn),
+                                color = colors.accentText,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                IzemDiagnostics.dismissPendingCrashReport(context)
+                                pendingCrashReport = null
+                                crashCopied = false
+                            }
+                        ) {
+                            Text(
+                                text = stringResource(R.string.crash_continue_btn),
+                                color = colors.textSecondary
+                            )
                         }
                     }
                 )

@@ -80,4 +80,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.documentfile)
+
+    // BitChord Beat This! ONNX Runtime (trimmed automix operators, model downloaded on demand)
+    implementation(files("libs/onnxruntime-android-1.28.0-automix.aar"))
 }

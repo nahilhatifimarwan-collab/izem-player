@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
+import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.screens.PlayerScreen
 import com.example.miplayerv13.ui.theme.MiPlayerV13Theme
 import com.example.miplayerv13.viewmodel.PlayerViewModel
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        IzemDiagnostics.installCrashHandler(applicationContext)
         enableEdgeToEdge()
 
         val composeView = ComposeView(this).apply {

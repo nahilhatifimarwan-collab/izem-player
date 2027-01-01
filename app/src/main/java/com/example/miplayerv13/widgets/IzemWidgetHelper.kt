@@ -107,7 +107,7 @@ object IzemWidgetHelper {
         }
     }
 
-    private fun isTitleMarkedFavorite(context: Context, title: String): Boolean {
+    fun isTitleMarkedFavorite(context: Context, title: String): Boolean {
         val cleanTitle = sanitizePlaylistEntryTitle(title)
         if (cleanTitle.isBlank()) return false
         val audioPrefs = context.getSharedPreferences(AUDIO_DSP_PREFS, Context.MODE_PRIVATE)

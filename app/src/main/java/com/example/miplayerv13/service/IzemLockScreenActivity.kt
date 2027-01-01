@@ -178,11 +178,11 @@ private fun IzemLockScreenTurntableContent(
 
     val favPrefs = remember(context) { context.getSharedPreferences("izem_prefs", Context.MODE_PRIVATE) }
     var isFavorite by remember(title, mediaId) {
-        val raw = favPrefs.getString("favorites_set", "") ?: ""
-        mutableStateOf(
-            raw.split("|").any { it.equals(title, ignoreCase = true) }
-        )
+        mutableStateOf(IzemWidgetHelper.isTitleMarkedFavorite(context, title))
     }
+    var discontinuity by remember(mediaId) { mutableLongStateOf(0L) }
+    var isScrubbing by remember(mediaId) { mutableStateOf(false) }
+    var scrubPositionMs by remember(mediaId) { mutableLongStateOf(0L) }
     var showLyrics by remember { mutableStateOf(false) }
     var loadedLyrics by remember(mediaId) { mutableStateOf<List<LyricLine>>(emptyList()) }
     var lyricsOffsetMs by remember(mediaId) {
@@ -240,7 +240,7 @@ private fun IzemLockScreenTurntableContent(
                     reading = IzemLyricClockReading(
                         positionMs = rawPos,
                         sampledAtMs = nowMs,
-                        discontinuity = 0L,
+                        discontinuity = discontinuity,
                         isPlaying = playingNow
                     )
                 )
@@ -504,15 +504,23 @@ private fun IzemLockScreenTurntableContent(
                 )
                 Spacer(modifier = Modifier.height(14.dp))
 
-                val sliderValue = if (durationMs > 0L) (syncedPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+                val displayPosMs = if (isScrubbing) scrubPositionMs else syncedPosMs
+                val sliderValue = if (durationMs > 0L) (displayPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
                 Slider(
                     value = sliderValue,
                     onValueChange = { frac ->
                         if (durationMs > 0L) {
-                            val targetMs = (frac * durationMs).toLong()
-                            syncedPosMs = targetMs
-                            MediaPlaybackService.instance?.player?.seekTo(targetMs)
+                            isScrubbing = true
+                            scrubPositionMs = (frac * durationMs).toLong()
                         }
+                    },
+                    onValueChangeFinished = {
+                        if (durationMs > 0L) {
+                            syncedPosMs = scrubPositionMs
+                            discontinuity += 1L
+                            MediaPlaybackService.instance?.player?.seekTo(scrubPositionMs)
+                        }
+                        isScrubbing = false
                     },
                     colors = SliderDefaults.colors(
                         thumbColor = inkWarm,
@@ -526,7 +534,7 @@ private fun IzemLockScreenTurntableContent(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = formatLockMs(syncedPosMs),
+                        text = formatLockMs(displayPosMs),
                         color = inkMuted,
                         fontFamily = sfProFont,
                         fontSize = 12.sp,
@@ -549,6 +557,7 @@ private fun IzemLockScreenTurntableContent(
                 ) {
                     IconButton(
                         onClick = {
+                            discontinuity += 1L
                             MediaPlaybackService.instance?.player?.let { p ->
                                 if (p.hasPreviousMediaItem()) p.seekToPreviousMediaItem() else p.seekToPrevious()
                             }
@@ -585,6 +594,7 @@ private fun IzemLockScreenTurntableContent(
 
                     IconButton(
                         onClick = {
+                            discontinuity += 1L
                             MediaPlaybackService.instance?.player?.let { p ->
                                 if (p.hasNextMediaItem()) p.seekToNextMediaItem() else p.seekToNext()
                             }

@@ -532,17 +532,34 @@ object DjTrackAnalyzer {
                     format.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 8)
                 } else 2
 
-                // Decode head window (0..10s) for accurate Cue-In
-                val headRms = decodeEnergyFrames(extractor, format, sampleRate, channels, 0L, 10_000L)
+                // Decode head window (0..10s) for accurate Cue-In (and AI BPM for shorter 10..28s tracks)
+                val wantAiPcm = IzemAiModelManager.isReady(appContext)
+                val aiPcmCap = 28 * sampleRate
+                val aiPcmBuffer = if (wantAiPcm) PcmCaptureBuffer(aiPcmCap, sampleRate) else null
+                val useBodyForAi = durMs > 28_000L
+                val headRms = decodeEnergyFrames(
+                    extractor = extractor,
+                    format = format,
+                    initialSampleRate = sampleRate,
+                    initialChannels = channels,
+                    startMs = 0L,
+                    spanMs = 10_000L,
+                    pcmOut = if (!useBodyForAi && durMs >= 10_000L) aiPcmBuffer else null
+                )
                 currentCoroutineContext().ensureActive()
 
                 // Decode musical body window (22% into track, 22s span) for accurate BPM (skips beatless intros)
-                val wantAiPcm = IzemAiModelManager.isReady(appContext)
-                val aiPcmCap = 28 * sampleRate
-                val aiPcmBuffer = if (wantAiPcm) ArrayList<Float>(min(aiPcmCap, 22 * sampleRate)) else null
                 val bodyStartMs = if (durMs > 38_000L) (durMs * 22L / 100L).coerceAtMost(durMs - 24_000L) else 0L
-                val bodyRms = if (durMs > 28_000L) {
-                    decodeEnergyFrames(extractor, format, sampleRate, channels, bodyStartMs, 22_000L, aiPcmBuffer, aiPcmCap)
+                val bodyRms = if (useBodyForAi) {
+                    decodeEnergyFrames(
+                        extractor = extractor,
+                        format = format,
+                        initialSampleRate = sampleRate,
+                        initialChannels = channels,
+                        startMs = bodyStartMs,
+                        spanMs = 22_000L,
+                        pcmOut = aiPcmBuffer
+                    )
                 } else headRms
                 currentCoroutineContext().ensureActive()
 
@@ -581,10 +598,11 @@ object DjTrackAnalyzer {
                 } else durMs
 
                 // Prefer BitChord's Beat This! ONNX neural beat/downbeat model when downloaded
-                val aiBpm = if (aiPcmBuffer != null && aiPcmBuffer.size >= sampleRate * 4) {
-                    val mono = FloatArray(aiPcmBuffer.size) { aiPcmBuffer[it] }
-                    val pcm22k = IzemMelSpectrogram.resampleTo22050(mono, sampleRate)
-                    IzemAiBeatTracker.track(appContext, pcm22k, bodyStartMs / 1000.0)?.bpm?.toFloat()
+                val aiOffsetSeconds = if (useBodyForAi) bodyStartMs / 1000.0 else 0.0
+                val aiBpm = if (aiPcmBuffer != null && aiPcmBuffer.count >= aiPcmBuffer.sampleRate * 4) {
+                    val mono = aiPcmBuffer.toTrimmedArray()
+                    val pcm22k = IzemMelSpectrogram.resampleTo22050(mono, aiPcmBuffer.sampleRate)
+                    IzemAiBeatTracker.track(appContext, pcm22k, aiOffsetSeconds)?.bpm?.toFloat()
                 } else null
 
                 val bpm = aiBpm?.takeIf { it > 0f }
@@ -623,8 +641,7 @@ object DjTrackAnalyzer {
         initialChannels: Int,
         startMs: Long,
         spanMs: Long,
-        pcmOut: MutableList<Float>? = null,
-        pcmOutMaxSamples: Int = 0
+        pcmOut: PcmCaptureBuffer? = null
     ): FloatArray {
         val mime = format.getString(MediaFormat.KEY_MIME) ?: return FloatArray(0)
         var codec: MediaCodec? = null
@@ -681,9 +698,7 @@ object DjTrackAnalyzer {
                                     mono += sBuf.get(i + c) / 32768f
                                 }
                                 mono /= currentChannels.toFloat()
-                                if (pcmOut != null && pcmOut.size < pcmOutMaxSamples) {
-                                    pcmOut.add(mono)
-                                }
+                                pcmOut?.append(mono)
                                 blockSqSum += (mono * mono).toDouble()
                                 blockSamples++
                                 if (blockSamples >= targetFramesPerBin) {
@@ -704,6 +719,7 @@ object DjTrackAnalyzer {
                         if (newFmt.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
                             currentSampleRate = newFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE).coerceAtLeast(8_000)
                             targetFramesPerBin = (currentSampleRate * 0.020f).toInt().coerceAtLeast(128)
+                            pcmOut?.sampleRate = currentSampleRate
                         }
                         if (newFmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
                             currentChannels = newFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceIn(1, 8)
@@ -1065,4 +1081,24 @@ fun buildDjAwareExoPlayer(
         )
         .setHandleAudioBecomingNoisy(handleAudioFocus)
         .build()
+}
+
+/**
+ * Primitive float PCM buffer avoiding boxed `ArrayList<Float>` heap bloat (~16-20 MB -> ~3.8 MB)
+ * while tracking the actual decoded output sample rate reported by MediaCodec.
+ */
+internal class PcmCaptureBuffer(capacity: Int, initialSampleRate: Int) {
+    val samples: FloatArray = FloatArray(capacity.coerceAtLeast(0))
+    var count: Int = 0
+        private set
+    var sampleRate: Int = initialSampleRate
+
+    fun append(sample: Float) {
+        if (count < samples.size) {
+            samples[count] = sample
+            count++
+        }
+    }
+
+    fun toTrimmedArray(): FloatArray = samples.copyOf(count)
 }

@@ -236,13 +236,13 @@ object IzemAiBeatTracker {
         threads: Int,
         level: OrtSession.SessionOptions.OptLevel
     ): OrtSession {
-        val options = OrtSession.SessionOptions().apply {
-            setIntraOpNumThreads(threads)
-            setOptimizationLevel(level)
-            setCPUArenaAllocator(false)
-            setMemoryPatternOptimization(false)
+        return OrtSession.SessionOptions().use { options ->
+            options.setIntraOpNumThreads(threads)
+            options.setOptimizationLevel(level)
+            options.setCPUArenaAllocator(false)
+            options.setMemoryPatternOptimization(false)
+            OrtEnvironment.getEnvironment().createSession(path, options)
         }
-        return OrtEnvironment.getEnvironment().createSession(path, options)
     }
 
     fun release() {
@@ -259,42 +259,44 @@ object IzemAiBeatTracker {
     @Suppress("UNCHECKED_CAST")
     fun track(context: Context, pcm22k: FloatArray, offsetSeconds: Double = 0.0): AiBeatGrid? {
         val spectrogram = IzemMelSpectrogram.compute(pcm22k) ?: return null
-        val activeSession = getOrOpenSession(context) ?: return null
 
         val beatLogits = FloatArray(spectrogram.frames)
         val downbeatLogits = FloatArray(spectrogram.frames)
-        val ok = runCatching {
-            val env = OrtEnvironment.getEnvironment()
-            val mels = spectrogram.mels
-            val inputName = activeSession.inputNames.first()
-            val stride = CHUNK_FRAMES - 2 * BORDER_FRAMES
-            var start = 0
-            while (start < spectrogram.frames) {
-                val length = min(CHUNK_FRAMES, spectrogram.frames - start)
-                if (length <= 2 * BORDER_FRAMES && start > 0) break
-                val chunk = spectrogram.values.copyOfRange(start * mels, (start + length) * mels)
-                val shape = longArrayOf(1, length.toLong(), mels.toLong())
-                OnnxTensor.createTensor(env, FloatBuffer.wrap(chunk), shape).use { tensor ->
-                    activeSession.run(mapOf(inputName to tensor)).use { outputs ->
-                        val beat = (outputs.get(0).value as Array<FloatArray>)[0]
-                        val down = (outputs.get(1).value as Array<FloatArray>)[0]
-                        val keepFrom = if (start == 0) 0 else BORDER_FRAMES
-                        val keepTo = if (start + length >= spectrogram.frames) length else length - BORDER_FRAMES
-                        for (i in keepFrom until keepTo) {
-                            val t = start + i
-                            if (t >= beatLogits.size) break
-                            beatLogits[t] = beat[i]
-                            downbeatLogits[t] = down[i]
+        val ok = synchronized(lock) {
+            val activeSession = getOrOpenSession(context) ?: return@synchronized false
+            runCatching {
+                val env = OrtEnvironment.getEnvironment()
+                val mels = spectrogram.mels
+                val inputName = activeSession.inputNames.first()
+                val stride = CHUNK_FRAMES - 2 * BORDER_FRAMES
+                var start = 0
+                while (start < spectrogram.frames) {
+                    val length = min(CHUNK_FRAMES, spectrogram.frames - start)
+                    if (length <= 2 * BORDER_FRAMES && start > 0) break
+                    val chunk = spectrogram.values.copyOfRange(start * mels, (start + length) * mels)
+                    val shape = longArrayOf(1, length.toLong(), mels.toLong())
+                    OnnxTensor.createTensor(env, FloatBuffer.wrap(chunk), shape).use { tensor ->
+                        activeSession.run(mapOf(inputName to tensor)).use { outputs ->
+                            val beat = (outputs.get(0).value as Array<FloatArray>)[0]
+                            val down = (outputs.get(1).value as Array<FloatArray>)[0]
+                            val keepFrom = if (start == 0) 0 else BORDER_FRAMES
+                            val keepTo = if (start + length >= spectrogram.frames) length else length - BORDER_FRAMES
+                            for (i in keepFrom until keepTo) {
+                                val t = start + i
+                                if (t >= beatLogits.size) break
+                                beatLogits[t] = beat[i]
+                                downbeatLogits[t] = down[i]
+                            }
                         }
                     }
+                    if (start + length >= spectrogram.frames) break
+                    start += stride
                 }
-                if (start + length >= spectrogram.frames) break
-                start += stride
-            }
-            true
-        }.onFailure {
-            IzemDiagnostics.record("AutoMixAI", "ONNX inference error: ${it.message}")
-        }.getOrDefault(false)
+                true
+            }.onFailure {
+                IzemDiagnostics.record("AutoMixAI", "ONNX inference error: ${it.message}")
+            }.getOrDefault(false)
+        }
 
         if (!ok) return null
         val fps = IzemMelSpectrogram.FRAME_RATE

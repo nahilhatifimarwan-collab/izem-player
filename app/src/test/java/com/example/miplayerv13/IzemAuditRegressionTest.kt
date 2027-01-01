@@ -12,6 +12,7 @@ import com.example.miplayerv13.audio.IzemAiBeatTracker
 import com.example.miplayerv13.audio.IzemAutoMixPlanner
 import com.example.miplayerv13.audio.IzemMelSpectrogram
 import com.example.miplayerv13.audio.IzemSmartShuffleEngine
+import com.example.miplayerv13.audio.PcmCaptureBuffer
 import com.example.miplayerv13.data.IzemDiagnostics
 import com.example.miplayerv13.audio.IzemSoundProfile
 import com.example.miplayerv13.audio.ReplayGainCalculator
@@ -33,6 +34,7 @@ import com.example.miplayerv13.components.ANALOG_TONEARM_PIVOT_X
 import com.example.miplayerv13.components.ANALOG_TONEARM_PIVOT_Y
 import com.example.miplayerv13.components.AnimatedCoverStyle
 import com.example.miplayerv13.components.IzemLyricClock
+import com.example.miplayerv13.components.IzemLyricClockReading
 import com.example.miplayerv13.components.LyricLine
 import com.example.miplayerv13.components.LyricWord
 import com.example.miplayerv13.components.argbToHsv
@@ -2065,6 +2067,47 @@ class IzemAuditRegressionTest {
         assertTrue(report.contains("IllegalStateException: boom"))
         assertTrue(report.contains("event-250"))
         IzemDiagnostics.clear()
+    }
+
+    @Test
+    fun pcmCaptureBuffer_respectsCapacity_preservesSamples_andTracksDecodedSampleRate() {
+        val buf = PcmCaptureBuffer(capacity = 3, initialSampleRate = 44_100)
+        assertEquals(44_100, buf.sampleRate)
+        buf.append(0.25f)
+        buf.append(-0.5f)
+        buf.sampleRate = 48_000
+        buf.append(0.75f)
+        buf.append(1.0f) // exceeds capacity; must be ignored
+
+        assertEquals(3, buf.count)
+        assertEquals(48_000, buf.sampleRate)
+        val trimmed = buf.toTrimmedArray()
+        assertEquals(3, trimmed.size)
+        assertEquals(0.25f, trimmed[0], 1e-6f)
+        assertEquals(-0.5f, trimmed[1], 1e-6f)
+        assertEquals(0.75f, trimmed[2], 1e-6f)
+    }
+
+    @Test
+    fun lyricClock_snapsImmediatelyOnDiscontinuityIncrement_likeLockScreenSeek() {
+        val clock = IzemLyricClock(startMs = 0L)
+        // Advance during normal playback to ~12_000ms
+        clock.frame(
+            nowMs = 1_000.0,
+            reading = IzemLyricClockReading(positionMs = 12_000L, sampledAtMs = 1_000.0, discontinuity = 0L, isPlaying = true)
+        )
+        val beforeSeek = clock.frame(
+            nowMs = 1_016.0,
+            reading = IzemLyricClockReading(positionMs = 12_016L, sampledAtMs = 1_016.0, discontinuity = 0L, isPlaying = true)
+        )
+        assertTrue("Expected clock near 12s before seek, got $beforeSeek", beforeSeek in 11_900L..12_200L)
+
+        // Increment discontinuity (backward seek to 3_000ms): must snap immediately instead of holding 12s
+        val afterSeek = clock.frame(
+            nowMs = 1_032.0,
+            reading = IzemLyricClockReading(positionMs = 3_000L, sampledAtMs = 1_032.0, discontinuity = 1L, isPlaying = true)
+        )
+        assertTrue("Expected immediate snap near 3s on discontinuity, got $afterSeek", afterSeek in 2_900L..3_150L)
     }
 
     private fun sampleTrack(uri: String, title: String, album: String): TrackEntity = TrackEntity(

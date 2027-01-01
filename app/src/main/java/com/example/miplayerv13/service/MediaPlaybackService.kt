@@ -731,12 +731,14 @@ class MediaPlaybackService : MediaSessionService() {
                     inFilt.resetNeutral()
                     outDeck.repeatMode = preservedRepeatMode
                     outDeck.volume = 1f
+                    outDeck.playbackParameters = PlaybackParameters(userSpeed, userPitch)
                 } else {
                     runCatching {
                         outDeck.pause()
                         outDeck.stop()
                         outDeck.clearMediaItems()
                         outDeck.volume = 0f
+                        outDeck.playbackParameters = PlaybackParameters(userSpeed, userPitch)
                     }
                     outFilt.resetNeutral()
                     inFilt.resetNeutral()
@@ -756,12 +758,14 @@ class MediaPlaybackService : MediaSessionService() {
                     inFilt.resetNeutral()
                     outDeck.repeatMode = preservedRepeatMode
                     outDeck.volume = 1f
+                    outDeck.playbackParameters = PlaybackParameters(userSpeed, userPitch)
                     onHandoverFallback(cueInMs)
                 } else {
                     runCatching {
                         outDeck.stop()
                         outDeck.clearMediaItems()
                         outDeck.volume = 0f
+                        outDeck.playbackParameters = PlaybackParameters(userSpeed, userPitch)
                     }
                     outFilt.resetNeutral()
                     inFilt.resetNeutral()
@@ -811,6 +815,7 @@ class MediaPlaybackService : MediaSessionService() {
         runCatching { activeDeck.release() }
         runCatching { standbyDeck?.release() }
         standbyDeck = null
+        runCatching { com.example.miplayerv13.audio.IzemAiBeatTracker.release() }
         DjVisualFeed.clear()
         super.onDestroy()
     }
